@@ -14,6 +14,35 @@ fi
 
 # --- API-uri ascunse permise (S9 TV cere fullscreen în DeX prin ActivityOptions) ---
 settings put global hidden_api_policy 1
+# Aplicațiile pe tot ecranul în DeX, nu în ferestre de telefon (DeX citește politica la pornire).
+settings put global force_resizable_activities 1
+content call --uri content://com.sec.android.desktopmode.uiservice.SettingsProvider/settings --method setSettings --extra key:s:launch_policy_developer_enabled --extra val:s:true >/dev/null 2>&1
+content call --uri content://com.sec.android.desktopmode.uiservice.SettingsProvider/settings --method setSettings --extra key:s:taskbar_hide_bar_enabled --extra val:s:true >/dev/null 2>&1
+
+# --- Paznic pentru serviciul S9 TV (taste, pornire automată pe TV) ---
+# La ieșirea din DeX Samsung omoară procesele aplicației (proc_dex_display_disabled), iar
+# Android 10 nu mai repornește singur serviciul de accesibilitate. Dacă e activat în setări
+# dar procesul lipsește, îl scoatem și îl punem la loc în listă: asta îl repornește.
+# Dezactivare: touch $CFG/no_watchdog
+SVC=ro.ioan.s9tv/ro.ioan.s9tv.VoiceKeyService
+(
+  MISS=0
+  while true; do
+    sleep 3
+    [ -f $CFG/no_watchdog ] && continue
+    V=$(settings get secure enabled_accessibility_services)
+    case "$V" in *$SVC*) ;; *) MISS=0; continue ;; esac
+    if [ -n "$(pidof ro.ioan.s9tv)" ]; then MISS=0; continue; fi
+    MISS=$((MISS+1))
+    [ $MISS -lt 2 ] && continue
+    settings put secure enabled_accessibility_services ""
+    sleep 1
+    settings put secure enabled_accessibility_services "$V"
+    settings put secure accessibility_enabled 1
+    echo "$(date) serviciu S9 TV repornit" >> $LOG
+    MISS=0
+  done
+) &
 
 # --- Limitator încărcare: oprește la HIGH%, repornește la LOW% ---
 # Valori în $CFG/charge_limit (ex. "85 80"); dezactivare: echo 0 > $CFG/charge_limit
