@@ -22,6 +22,12 @@ public class TvActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        // DeX gone (HDMI unplugged): Android moves our task to the phone screen. The TV
+        // home never belongs there, the phone keeps its own launcher.
+        if (getWindowManager().getDefaultDisplay().getDisplayId() == android.view.Display.DEFAULT_DISPLAY) {
+            finishAndRemoveTask();
+            return;
+        }
         Prefs prefs = new Prefs(this);
         if (prefs.keepScreenOn()) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);

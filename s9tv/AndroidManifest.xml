@@ -20,6 +20,7 @@
         <package android:name="com.google.android.youtube" />
         <package android:name="com.stremio.one" />
         <package android:name="org.smarttube.stable" />
+        <package android:name="org.liskovsoft.androidtv.rukeyboard" />
         <package android:name="org.smarttube.beta" />
         <package android:name="org.xbmc.kodi" />
         <package android:name="com.android.chrome" />
@@ -47,6 +48,12 @@
         android:theme="@style/Theme.S9TV">
 
         <meta-data android:name="com.samsung.android.keepalive.density" android:value="true" />
+
+        <!-- Modul LSPosed (DexHooks): pe ecranul DeX aplicațiile pornesc pe tot ecranul, fără bara de titlu. -->
+        <meta-data android:name="xposedmodule" android:value="true" />
+        <meta-data android:name="xposeddescription" android:value="S9 TV: aplicațiile pe tot ecranul în DeX, fără bara de titlu" />
+        <meta-data android:name="xposedminversion" android:value="82" />
+        <meta-data android:name="xposedscope" android:resource="@array/xposed_scope" />
 
         <!-- Iconița de pe telefon: fără interfață; cu DeX pornit arată S9 TV pe TV,
              altfel deschide setările S9 TV. -->

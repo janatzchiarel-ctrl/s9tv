@@ -1,6 +1,6 @@
 id=s9tv-system
 name=S9 TV system
-version=v3
-versionCode=3
+version=v4
+versionCode=4
 author=Ioan
-description=S9+ cu DeX ca TV box: limitator încărcare 80-85%, ADB pe Wi-Fi (5555), opțional ro.build.characteristics=tv. Telefonul rămâne telefon normal.
+description=S9+ cu DeX ca TV box: limitator încărcare 80-85%, ADB pe Wi-Fi (5555), opțional ro.build.characteristics=tv. Ferestre DeX pe tot ecranul. Telefonul rămâne telefon normal.

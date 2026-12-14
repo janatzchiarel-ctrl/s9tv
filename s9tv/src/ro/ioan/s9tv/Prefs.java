@@ -151,6 +151,10 @@ final class Prefs {
     boolean learnAny() { return sp().getBoolean("learnAny", false); }
     void setLearnAny(boolean v) { sp().edit().putBoolean("learnAny", v).commit(); }
 
+    /** Phone keyboard to restore when DeX ends (DexAdapter.tvKeyboard). */
+    String phoneIme() { return sp().getString("phoneIme", null); }
+    void setPhoneIme(String v) { sp().edit().putString("phoneIme", v).commit(); }
+
     /** Increments on every change so the home screen knows it must rebuild. */
     int version() { return sp().getInt("version", 0); }
     void bump() { sp().edit().putInt("version", version() + 1).commit(); }

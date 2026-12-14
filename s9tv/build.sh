@@ -28,11 +28,16 @@ echo "== resources"
 "$AAPT2" link -I "$ANDROID_JAR" --manifest AndroidManifest.xml \
   --min-sdk-version 26 --target-sdk-version 34 \
   --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" \
+  -A assets \
   --java build/gen -o build/base.apk build/res.zip
 
 echo "== java"
+# Xposed API (DexHooks): stubs only for compiling; LSPosed supplies the real classes.
+mkdir -p build/stubs
 javac -nowarn -Xlint:-options -source 8 -target 8 -encoding UTF-8 \
-  -bootclasspath "$ANDROID_JAR" -d build/classes \
+  -bootclasspath "$ANDROID_JAR" -d build/stubs $(find xposed-stubs -name '*.java')
+javac -nowarn -Xlint:-options -source 8 -target 8 -encoding UTF-8 \
+  -bootclasspath "$ANDROID_JAR" -cp build/stubs -d build/classes \
   $(find src build/gen -name '*.java')
 
 if [ "${SKIP_DEX:-0}" = "1" ]; then echo "SKIP_DEX=1 -> stop before dex"; exit 0; fi

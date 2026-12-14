@@ -53,7 +53,9 @@ final class DexAdapter {
     private static int lastDexId = -1;
 
     private static boolean isDexDisplay(Display d) {
+        // After DeX exits its "Desktop" display stays registered, but switched off.
         return d != null && d.getDisplayId() != Display.DEFAULT_DISPLAY
+                && d.getState() != Display.STATE_OFF
                 && (DEX_DISPLAY_NAME.equals(d.getName()) || (d.getFlags() & SEM_FLAG_DESKTOP) != 0);
     }
 
@@ -120,6 +122,52 @@ final class DexAdapter {
         } catch (Exception e) {
             android.util.Log.w("S9TV", "policy_control: " + e);
         }
+        tvKeyboard(c, on);
+    }
+
+    /** On-screen keyboard made for a remote (D-pad); used only while DeX runs. */
+    static final String TV_IME_PKG = "org.liskovsoft.androidtv.rukeyboard";
+
+    /**
+     * With DeX the TV keyboard (LeanKey) is the input method, so text can be typed with the
+     * remote; without DeX the phone gets its own keyboard back (saved in Prefs).
+     */
+    static void tvKeyboard(Context c, boolean on) {
+        try {
+            android.content.ContentResolver cr = c.getContentResolver();
+            String cur = android.provider.Settings.Secure.getString(cr, "default_input_method");
+            String tv = tvImeId(c);
+            if (tv == null) return;
+            Prefs p = new Prefs(c);
+            if (on) {
+                if (tv.equals(cur)) return;
+                if (cur != null) p.setPhoneIme(cur);
+                String en = android.provider.Settings.Secure.getString(cr, "enabled_input_methods");
+                if (en == null || !(":" + en + ":").contains(":" + tv + ":")) {
+                    android.provider.Settings.Secure.putString(cr, "enabled_input_methods",
+                            en == null || en.isEmpty() ? tv : en + ":" + tv);
+                }
+                android.provider.Settings.Secure.putString(cr, "default_input_method", tv);
+            } else if (tv.equals(cur)) {
+                String phone = p.phoneIme();
+                if (phone != null && !phone.equals(tv)) {
+                    android.provider.Settings.Secure.putString(cr, "default_input_method", phone);
+                }
+            }
+        } catch (Exception e) {
+            android.util.Log.w("S9TV", "keyboard: " + e);
+        }
+    }
+
+    /** "package/service" id of the TV keyboard, or null when it isn't installed. */
+    private static String tvImeId(Context c) {
+        android.view.inputmethod.InputMethodManager imm =
+                (android.view.inputmethod.InputMethodManager) c.getSystemService(Context.INPUT_METHOD_SERVICE);
+        if (imm == null) return null;
+        for (android.view.inputmethod.InputMethodInfo i : imm.getInputMethodList()) {
+            if (TV_IME_PKG.equals(i.getPackageName())) return i.getId();
+        }
+        return null;
     }
 
     /** WINDOWING_MODE_FULLSCREEN from android.app.WindowConfiguration (hidden). */
