@@ -89,11 +89,14 @@ Manifest: meta-data DeX `com.samsung.android.dex.launchwidth/height = 0`, `com.s
   - Tastatura TV: **LeanKey 6.1.31** (`org.liskovsoft.androidtv.rukeyboard`, GitHub yuliskov, semnat LiskovSoft). `DexAdapter.tvKeyboard` o face implicită cât rulează DeX și pune înapoi tastatura telefonului (salvată în Prefs) fără DeX. Setarea DeX `touch_keyboard=false` (modul v5) – altfel tastatura apare pe telefon. Scris cu D-pad testat în SmartTube.
   - Ecranul DeX „Desktop” rămâne înregistrat (state OFF) după ieșirea din DeX → `isDexDisplay` cere `state != OFF`; `TvActivity` se închide dacă ajunge pe ecranul 0.
   - **Atenție `screencap -d 1` în timpul conectării HDMI** a dărâmat SurfaceFlinger (mul-overflow) → restart sistem. Fă capturi doar după ce DeX s-a stabilizat.
-  - `input -d 2 keyevent KEYCODE_HOME` nu trece prin filtrul serviciului (merge la desktopul DeX); de verificat Home cu telecomanda reală.
+  - `input -d 2 keyevent KEYCODE_HOME` nu trece prin filtrul serviciului (merge la desktopul DeX); Home real de pe telecomandă: vezi mai jos.
   - **NU te conecta la Fire Stick sau H1** (nici doar citire) – cerința utilizatorului.
   - S9 nu are cont Google; APK-uri luate de pe site-urile oficiale, în `C:\s9root\apk-dl`: Stremio 1.10.4 TV arm64, SmartTube stable 32.80 arm64, LeanKey 6.1.31. LSPosed în `C:\s9root\lsposed-dl`.
   - Modul Magisk v5: `launch_policy_developer_enabled`, `taskbar_hide_bar_enabled`, `touch_keyboard=false`, `force_resizable_activities=1`, paznic VoiceKeyService (DeX omoară procesele la ieșire).
-- URMEAZĂ: test cu telecomanda reală (Home, OK, dictare), replug HDMI după restart, taskbar-ul vizibil cât e deschisă tastatura.
+  - **Home pe telecomandă (0.4.8, modul v6) – MERGE:** telecomanda BT (`1d5a:c081`) trimite Home ca HID Consumer `0x0c0023`, nemapat de kernel (KEY_UNKNOWN, scanCode 240) → modulul pune `system/usr/keylayout/Vendor_1d5a_Product_c081.kl` (copie Generic.kl + `key usage 0x0c0023 HOME`). Hook LSPosed `RootActivityContainer.startHomeOnDisplay` (fromHomeKey, ecran ≠ 0) → pornește `TvActivity` în loc de desktopul DeX. Telecomanda nouă = alt vendor/product → alt .kl (vezi `getevent -lt`).
+  - **Tastatura automată – MERGE:** LeanKey cu `forceShowKeyboard=true` (shared_prefs scris ca root, `org.liskovsoft.androidtv.rukeyboard_preferences.xml`); Samsung repune Honeyboard la pornirea DeX → `VoiceKeyService` urmărește `default_input_method` și repune LeanKey cât rulează DeX.
+  - După restart telefonul are lock screen cu glisare care blochează telecomanda până la deblocare (`wm dismiss-keyguard`); setarea „None” NU e schimbată – doar la cererea utilizatorului.
+- URMEAZĂ: dictarea cu butonul de microfon în DeX, replug HDMI după restart, taskbar-ul DeX vizibil cât e deschisă tastatura.
 
 ## Plan de lucru (în ordine)
 

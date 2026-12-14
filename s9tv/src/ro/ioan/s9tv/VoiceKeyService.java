@@ -63,6 +63,20 @@ public class VoiceKeyService extends AccessibilityService implements Recognition
         }
     };
 
+    /** Samsung puts its own keyboard back when DeX starts: on the TV keep LeanKey. */
+    private final android.database.ContentObserver imeObserver = new android.database.ContentObserver(h) {
+        @Override public void onChange(boolean selfChange) {
+            h.removeCallbacks(tvKeyboard);
+            h.postDelayed(tvKeyboard, 700);
+        }
+    };
+
+    private final Runnable tvKeyboard = new Runnable() {
+        @Override public void run() {
+            if (DexAdapter.dexRunning(VoiceKeyService.this)) DexAdapter.tvKeyboard(VoiceKeyService.this, true);
+        }
+    };
+
     private void scheduleTvStart() {
         h.removeCallbacks(tvStart);
         // DeX draws its own desktop first; start after it so we end up on top.
@@ -76,6 +90,8 @@ public class VoiceKeyService extends AccessibilityService implements Recognition
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
         DisplayManager dm = (DisplayManager) getSystemService(DISPLAY_SERVICE);
         if (dm != null) dm.registerDisplayListener(displayListener, h);
+        getContentResolver().registerContentObserver(
+                android.provider.Settings.Secure.getUriFor("default_input_method"), false, imeObserver);
         if (DexAdapter.dexRunning(this)) scheduleTvStart();
         else DexAdapter.tvImmersive(this, false);   // phone only: normal system bars
     }
@@ -88,6 +104,8 @@ public class VoiceKeyService extends AccessibilityService implements Recognition
         h.removeCallbacks(tvStart);
         DisplayManager dm = (DisplayManager) getSystemService(DISPLAY_SERVICE);
         if (dm != null) dm.unregisterDisplayListener(displayListener);
+        getContentResolver().unregisterContentObserver(imeObserver);
+        h.removeCallbacks(tvKeyboard);
         cancel();
         if (recognizer != null) { recognizer.destroy(); recognizer = null; }
         super.onDestroy();

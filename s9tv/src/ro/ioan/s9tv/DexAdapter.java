@@ -132,7 +132,7 @@ final class DexAdapter {
      * With DeX the TV keyboard (LeanKey) is the input method, so text can be typed with the
      * remote; without DeX the phone gets its own keyboard back (saved in Prefs).
      */
-    static void tvKeyboard(Context c, boolean on) {
+    static void tvKeyboard(Context c, boolean on) {  // also used by VoiceKeyService
         try {
             android.content.ContentResolver cr = c.getContentResolver();
             String cur = android.provider.Settings.Secure.getString(cr, "default_input_method");

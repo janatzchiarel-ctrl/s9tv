@@ -38,12 +38,70 @@ public class DexHooks implements IXposedHookLoadPackage {
         if ("android".equals(lp.packageName) && "android".equals(lp.processName)) {
             hookLaunchParams(lp.classLoader);
             hookWifiPasswords(lp.classLoader);
+            hookHome(lp.classLoader);
         }
-        // DecorCaptionView lives in the framework, loaded in every app process.
+        // MultiWindowDecorSupport lives in the framework, loaded in every app process.
         hookCaption();
     }
 
     // ------------------------------------------------------------ system_server
+
+    /**
+     * Home on the DeX (TV) display: the S9 TV home instead of the DeX desktop. Samsung handles
+     * the Home key before accessibility services see it, so this is done where home starts:
+     * RootActivityContainer.startHomeOnDisplay(userId, reason, displayId, allowInstrumenting,
+     * fromHomeKey). Only the Home key is redirected; DeX still starts its desktop itself.
+     */
+    private static void hookHome(ClassLoader cl) {
+        try {
+            Class<?> rac = Class.forName("com.android.server.wm.RootActivityContainer", false, cl);
+            XposedBridge.hookAllMethods(rac, "startHomeOnDisplay", new XC_MethodHook() {
+                @Override
+                protected void beforeHookedMethod(MethodHookParam p) {
+                    try {
+                        if (p.args.length < 5 || !(p.args[4] instanceof Boolean)) return;
+                        int display = (Integer) p.args[2];
+                        if (display == DEFAULT_DISPLAY || display == INVALID_DISPLAY) return;
+                        if (!(Boolean) p.args[4]) return;  // not the Home key
+                        Object atms = field(p.thisObject, "mService");
+                        final android.content.Context ctx = (android.content.Context) field(atms, "mContext");
+                        final int d = display;
+                        new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable() {
+                            @Override public void run() { startTv(ctx, d); }
+                        });
+                        p.setResult(Boolean.TRUE);
+                    } catch (Throwable t) {
+                        XposedBridge.log(TAG + "home: " + t);
+                    }
+                }
+            });
+            XposedBridge.log(TAG + "home hooked");
+        } catch (Throwable t) {
+            XposedBridge.log(TAG + "RootActivityContainer: " + t);
+        }
+    }
+
+    private static void startTv(android.content.Context ctx, int display) {
+        try {
+            android.content.Intent i = new android.content.Intent()
+                    .setClassName("ro.ioan.s9tv", "ro.ioan.s9tv.TvActivity")
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK
+                            | android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+            android.app.ActivityOptions o = android.app.ActivityOptions.makeBasic();
+            o.setLaunchDisplayId(display);
+            try {
+                Method m = android.app.ActivityOptions.class.getMethod("setLaunchWindowingMode", int.class);
+                m.invoke(o, WINDOWING_MODE_FULLSCREEN);
+            } catch (Throwable ignored) {
+            }
+            Method asUser = android.content.Context.class.getMethod("startActivityAsUser",
+                    android.content.Intent.class, android.os.Bundle.class, android.os.UserHandle.class);
+            Object current = android.os.UserHandle.class.getField("CURRENT").get(null);
+            asUser.invoke(ctx, i, o.toBundle(), current);
+        } catch (Throwable t) {
+            XposedBridge.log(TAG + "start TV: " + t);
+        }
+    }
 
     private static void hookLaunchParams(ClassLoader cl) {
         try {
