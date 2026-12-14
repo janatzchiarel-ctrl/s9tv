@@ -32,9 +32,9 @@ Repo: `https://github.com/janatzchiarel-ctrl/s9tv`
 
 Structură: codul e în folderul `s9tv/` (versionat normal; zip-urile vechi au fost șterse pe 2026-12-14 – atenție, `s9tv.zip` din repo era o versiune veche, cea completă era `s9tv (1).zip`).
 - Workflow-ul `.github/workflows/build.yml` compilează la fiecare push și încarcă APK-ul ca **artifact**. **Release** (`build-<run_number>`) se publică doar manual: Actions → Build S9 TV → Run workflow → bifă „release” (versiuni consolidate).
-- Repo local pe PC: `C:SERSHPDOCUMENTSS9TV`.
+- Repo local pe PC: `C:\Users\HP\Documents\s9tv`.
 
-### BUILD
+### Build
 - Fără Gradle. `build.sh` folosește direct: `aapt2` (resurse) → `javac -source 8 -target 8 -bootclasspath android.jar` → `d8` → `zipalign` → `apksigner`.
 - `minSdk 26`, `targetSdk 34`. Java pur, **fără AndroidX/biblioteci**, UI construit din cod.
 - Semnare: `s9tv/keystore.jks`, alias `s9tv`, parola `s9tvtest` (cheie de test; păstreaz-o ca update-urile să se instaleze peste).
