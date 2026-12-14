@@ -1312,7 +1312,7 @@ public class HomeView extends View {
         if (zone == 2) {
             kicker = "SYSTEM";
             title = "Settings";
-            hint = "Press OK to open the Fire TV settings";
+            hint = "Press OK to open the TV settings";
         } else if (zone == 1 && !posters.isEmpty()) {
             Poster po = posters.get(posterIdx);
             kicker = po.action == 3 ? "YOUTUBE" : po.action != 0 ? "STREMIO"

@@ -6,6 +6,7 @@ import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.Configuration;
+import android.os.Bundle;
 import android.graphics.Point;
 import android.graphics.Rect;
 import android.hardware.display.DisplayManager;
@@ -159,8 +160,56 @@ final class DexAdapter {
         }
     }
 
+    /** True when the TV keyboard (LeanKey) is the current keyboard. */
+    static boolean tvKeyboardActive(Context c) {
+        String tv = tvImeId(c);
+        return tv != null && tv.equals(android.provider.Settings.Secure.getString(
+                c.getContentResolver(), "default_input_method"));
+    }
+
+    // ------------------------------------------------ DeX settings (Samsung provider)
+
+    private static final android.net.Uri DEX_SETTINGS =
+            android.net.Uri.parse("content://com.sec.android.desktopmode.uiservice.SettingsProvider/settings");
+
+    private static String dexSetting(Context c, String key, String def) {
+        try {
+            Bundle in = new Bundle();
+            in.putString("key", key);
+            in.putString("def", def);
+            Bundle out = c.getContentResolver().call(DEX_SETTINGS, "getSettings", null, in);
+            return out == null ? def : out.getString(key, def);
+        } catch (Exception e) {
+            android.util.Log.w("S9TV", "dex setting " + key + ": " + e);
+            return def;
+        }
+    }
+
+    private static boolean setDexSetting(Context c, String key, String val) {
+        try {
+            Bundle in = new Bundle();
+            in.putString("key", key);
+            in.putString("val", val);
+            c.getContentResolver().call(DEX_SETTINGS, "setSettings", null, in);
+            return val.equals(dexSetting(c, key, null));
+        } catch (Exception e) {
+            android.util.Log.w("S9TV", "dex setting " + key + "=" + val + ": " + e);
+            return false;
+        }
+    }
+
+    /** Screen timeout of the DeX (TV) screen in ms; DeX keeps it apart from the phone's. */
+    static int dexTimeout(Context c) {
+        try { return Integer.parseInt(dexSetting(c, "timeout_dex", "600000")); }
+        catch (NumberFormatException e) { return 600000; }
+    }
+
+    static boolean setDexTimeout(Context c, int ms) {
+        return setDexSetting(c, "timeout_dex", String.valueOf(ms));
+    }
+
     /** "package/service" id of the TV keyboard, or null when it isn't installed. */
-    private static String tvImeId(Context c) {
+    static String tvImeId(Context c) {
         android.view.inputmethod.InputMethodManager imm =
                 (android.view.inputmethod.InputMethodManager) c.getSystemService(Context.INPUT_METHOD_SERVICE);
         if (imm == null) return null;

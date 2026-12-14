@@ -28,9 +28,8 @@ public class TvActivity extends Activity {
             finishAndRemoveTask();
             return;
         }
-        Prefs prefs = new Prefs(this);
-        if (prefs.keepScreenOn()) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        // The DeX screen timeout (Settings → Stinge ecranul TV după) decides when the TV sleeps.
+        getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         Ui.immersive(getWindow(), true);
         HomeView.resumedAt = android.os.SystemClock.uptimeMillis();
         view.reload();
