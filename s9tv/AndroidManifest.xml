@@ -5,6 +5,8 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Volume indicator on the DeX (TV) screen: accessibility overlays only reach the phone screen on Android 10. -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- policy_control (aplicații imersive doar cât rulează DeX); se acordă cu pm grant. -->
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />

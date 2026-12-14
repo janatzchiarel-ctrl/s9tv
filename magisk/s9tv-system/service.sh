@@ -20,6 +20,10 @@ content call --uri content://com.sec.android.desktopmode.uiservice.SettingsProvi
 content call --uri content://com.sec.android.desktopmode.uiservice.SettingsProvider/settings --method setSettings --extra key:s:taskbar_hide_bar_enabled --extra val:s:true >/dev/null 2>&1
 # Tastatura pe ecranul DeX (TV), nu pe telefon: touch_keyboard=true = doar pe telefon.
 content call --uri content://com.sec.android.desktopmode.uiservice.SettingsProvider/settings --method setSettings --extra key:s:touch_keyboard --extra val:s:false >/dev/null 2>&1
+# --- Permisiunile S9 TV care nu se pot cere din aplicație ---
+# setări sistem (policy_control, tastatura TV) și fereastra de volum pe ecranul DeX.
+pm grant ro.ioan.s9tv android.permission.WRITE_SECURE_SETTINGS >/dev/null 2>&1
+appops set ro.ioan.s9tv SYSTEM_ALERT_WINDOW allow >/dev/null 2>&1
 
 # --- Paznic pentru serviciul S9 TV (taste, pornire automată pe TV) ---
 # La ieșirea din DeX Samsung omoară procesele aplicației (proc_dex_display_disabled), iar

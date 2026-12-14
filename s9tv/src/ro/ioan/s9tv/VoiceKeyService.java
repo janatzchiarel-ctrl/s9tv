@@ -44,6 +44,7 @@ public class VoiceKeyService extends AccessibilityService implements Recognition
     private boolean listening;
     private int swallowUp = -1;
     private final Handler h = new Handler(Looper.getMainLooper());
+    private VolumeOverlay volume;
 
     // ------------------------------------------------- auto-start on the TV
 
@@ -52,6 +53,7 @@ public class VoiceKeyService extends AccessibilityService implements Recognition
         @Override public void onDisplayAdded(int id) { scheduleTvStart(); }
         @Override public void onDisplayRemoved(int id) {
             if (!DexAdapter.dexRunning(VoiceKeyService.this)) DexAdapter.tvImmersive(VoiceKeyService.this, false);
+            if (volume != null) volume.hideNow();
         }
         @Override public void onDisplayChanged(int id) {}
     };
@@ -88,6 +90,7 @@ public class VoiceKeyService extends AccessibilityService implements Recognition
         super.onServiceConnected();
         prefs = new Prefs(this);
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
+        volume = new VolumeOverlay(this);
         DisplayManager dm = (DisplayManager) getSystemService(DISPLAY_SERVICE);
         if (dm != null) dm.registerDisplayListener(displayListener, h);
         getContentResolver().registerContentObserver(
@@ -106,6 +109,7 @@ public class VoiceKeyService extends AccessibilityService implements Recognition
         if (dm != null) dm.unregisterDisplayListener(displayListener);
         getContentResolver().unregisterContentObserver(imeObserver);
         h.removeCallbacks(tvKeyboard);
+        if (volume != null) volume.hideNow();
         cancel();
         if (recognizer != null) { recognizer.destroy(); recognizer = null; }
         super.onDestroy();
@@ -187,6 +191,10 @@ public class VoiceKeyService extends AccessibilityService implements Recognition
             }
             return true;
         }
+
+        // Volume on the TV: always the media volume, with the S9 TV indicator instead of
+        // Samsung's DeX panel.
+        if (VolumeOverlay.isVolumeKey(code) && volume != null) return volume.onKey(e);
 
         // Remote's Home on the TV goes to the S9 TV home, never to the DeX desktop.
         if (code == KeyEvent.KEYCODE_HOME) {
