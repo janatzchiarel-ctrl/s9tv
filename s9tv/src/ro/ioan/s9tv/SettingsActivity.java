@@ -200,7 +200,8 @@ public class SettingsActivity extends Activity {
         choice("Limba dictării", "Limba în care vorbești la butonul de microfon.",
                 new Value() { public String get() { return Prefs.LANG_NAMES[prefs.voiceLangIndex()]; } },
                 new Runnable() { public void run() { prefs.cycleVoiceLang(); } });
-        choice("Caută imediat după dictare", "Da: după ce ai vorbit, apasă singur Enter, ca să caute direct.",
+        // Enter from an accessibility service exists only from Android 11 (ACTION_IME_ENTER).
+        if (Build.VERSION.SDK_INT >= 30) choice("Caută imediat după dictare", "Da: după ce ai vorbit, apasă singur Enter, ca să caute direct.",
                 new Value() { public String get() { return prefs.autoEnter() ? "Da" : "Nu"; } },
                 new Runnable() { public void run() { prefs.setAutoEnter(!prefs.autoEnter()); } });
         lastKeyRow = row("Ultima tastă apăsată", "Test: apasă orice buton al telecomenzii și vezi aici ce cod trimite.",

@@ -524,3 +524,8 @@ led 0x0a CHARGING
 # S9 TV: telecomanda Bluetooth (1d5a:c081) trimite Home ca HID Consumer 0x0023,
 # pe care kernelul nu-l mapează (KEY_UNKNOWN) -> aici devine HOME.
 key usage 0x0c0023 HOME
+
+# Butonul de microfon trimite HID 0x0c00cf (KEY_VOICECOMMAND -> VOICE_ASSIST). Pe Android 10
+# sistemul pornește Google Assistant pentru VOICE_ASSIST înainte ca serviciul S9 TV să vadă
+# tasta; SEARCH ajunge întâi la serviciu (dictarea S9 TV pe TV).
+key usage 0x0c00cf SEARCH

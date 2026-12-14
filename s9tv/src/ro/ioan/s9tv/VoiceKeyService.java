@@ -38,9 +38,7 @@ public class VoiceKeyService extends AccessibilityService implements Recognition
     private Prefs prefs;
     private WindowManager wm;
     private SpeechRecognizer recognizer;
-    private LinearLayout bubble;
-    private WindowManager bubbleWm;
-    private TextView bubbleText;
+    private TvBubble bubbleTv;
     private boolean listening;
     private int swallowUp = -1;
     private final Handler h = new Handler(Looper.getMainLooper());
@@ -242,7 +240,7 @@ public class VoiceKeyService extends AccessibilityService implements Recognition
         toHome = homeInFront();
         listening = true;
         if (toHome) sendHome("listening", null);
-        showBubble("🎤  Ascult…");
+        showBubble("Ascult…");
         try {
             recognizer.startListening(i);
         } catch (Exception ex) {
@@ -253,7 +251,7 @@ public class VoiceKeyService extends AccessibilityService implements Recognition
 
     private void stopAndFinish() {
         if (recognizer != null) recognizer.stopListening();
-        showBubble("⏳  Procesez…");
+        showBubble("Procesez…");
     }
 
     private void cancel() {
@@ -264,18 +262,18 @@ public class VoiceKeyService extends AccessibilityService implements Recognition
         hideBubble();
     }
 
-    @Override public void onReadyForSpeech(Bundle params) { showBubble("🎤  Vorbește acum…"); }
+    @Override public void onReadyForSpeech(Bundle params) { showBubble("Vorbește acum…"); }
     @Override public void onBeginningOfSpeech() {}
     @Override public void onRmsChanged(float rmsdB) {}
     @Override public void onBufferReceived(byte[] buffer) {}
-    @Override public void onEndOfSpeech() { showBubble("⏳  Procesez…"); }
+    @Override public void onEndOfSpeech() { showBubble("Procesez…"); }
     @Override public void onEvent(int eventType, Bundle params) {}
 
     @Override
     public void onPartialResults(Bundle partial) {
         String t = first(partial);
         if (toHome) { sendHome("partial", t); return; }
-        if (t != null && !t.isEmpty()) showBubble("🎤  " + t);
+        if (t != null && !t.isEmpty()) showBubble(t);
     }
 
     @Override
@@ -286,7 +284,7 @@ public class VoiceKeyService extends AccessibilityService implements Recognition
         t = t.trim();
         if (toHome) { sendHome("final", t); return; }
         boolean ok = insert(t);
-        flashBubble((ok ? "✅  " : "📋  ") + t);
+        if (ok) flashBubble(t);
     }
 
     @Override
@@ -363,7 +361,7 @@ public class VoiceKeyService extends AccessibilityService implements Recognition
             return ok;
         }
         copy(text);
-        toast("Niciun câmp de text selectat – textul e copiat (lipește-l)");
+        flashBubble("Niciun câmp de text selectat: „" + text + "” e copiat");
         return false;
     }
 
@@ -377,44 +375,8 @@ public class VoiceKeyService extends AccessibilityService implements Recognition
     private void showBubble(String text) {
         if (toHome) return;
         h.removeCallbacks(hideRunnable);
-        if (bubble == null) {
-            // Show the bubble on the TV (DeX display) when DeX runs, else on the phone.
-            android.view.Display tv = DexAdapter.dexDisplay(this);
-            android.content.Context ctx = this;
-            bubbleWm = wm;
-            if (tv != null) {
-                try {
-                    ctx = createDisplayContext(tv);
-                    bubbleWm = (WindowManager) ctx.getSystemService(WINDOW_SERVICE);
-                } catch (Exception e) { ctx = this; bubbleWm = wm; }
-            }
-            bubble = new LinearLayout(ctx);
-            bubble.setOrientation(LinearLayout.HORIZONTAL);
-            bubble.setGravity(Gravity.CENTER);
-            int p = Ui.dp(this, 18);
-            bubble.setPadding(Ui.dp(this, 28), p, Ui.dp(this, 28), p);
-            bubble.setBackground(Ui.rounded(this, 0xEE1C1F3A, 40));
-            bubbleText = Ui.text(ctx, "", 22, Ui.TEXT, true);
-            bubbleText.setMaxWidth(getResources().getDisplayMetrics().widthPixels * 8 / 10);
-            bubble.addView(bubbleText);
-
-            WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
-                    WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
-                    WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
-                            | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
-                            | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
-                    PixelFormat.TRANSLUCENT);
-            lp.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
-            lp.y = Ui.dp(this, 60);
-            try { bubbleWm.addView(bubble, lp); } catch (Exception e) {
-                // Android 10 may refuse accessibility overlays off the phone screen.
-                if (bubbleWm != wm) {
-                    try { bubbleWm = wm; wm.addView(bubble, lp); } catch (Exception e2) { bubble = null; toast(text); return; }
-                } else { bubble = null; toast(text); return; }
-            }
-        }
-        bubbleText.setText(text);
+        if (bubbleTv == null) bubbleTv = new TvBubble(this);
+        bubbleTv.show(text, listening);
     }
 
     private final Runnable hideRunnable = new Runnable() {
@@ -430,11 +392,7 @@ public class VoiceKeyService extends AccessibilityService implements Recognition
 
     private void hideBubble() {
         h.removeCallbacks(hideRunnable);
-        if (bubble != null) {
-            try { (bubbleWm != null ? bubbleWm : wm).removeView(bubble); } catch (Exception ignored) {}
-            bubble = null;
-            bubbleText = null;
-        }
+        if (bubbleTv != null) bubbleTv.hide();
     }
 
     private void toast(String s) {

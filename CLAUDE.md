@@ -99,7 +99,8 @@ Manifest: meta-data DeX `com.samsung.android.dex.launchwidth/height = 0`, `com.s
   - **Setări TV (0.5.0):** refăcute în stilul ecranului principal; timeout ecran TV = setarea DeX `timeout_dex` (separată de telefon, scrisă prin SettingsProvider DeX, merge din aplicație); rezoluție = `com.sec.android.app.desktoplauncher/com.android.launcher3.settings.DesktopSettingsActivity`. TvActivity nu mai ține ecranul aprins. Atenție la rânduri mărite în ScrollView: `clipToPadding(false)` pe listă, altfel colțurile se taie.
   - **Pornire automată:** stingerea TV-ului = deconectare HDMI; la aprindere DeX repornește singur (fără întrebări), serviciul pune TvActivity după 2,5 s. Testat 2026-12-14. (Cheie DeX `hdmi_auto_enter` există, neatinsă.)
   - **Volum pe TV (0.5.2, modul v7):** `VoiceKeyService` prinde VOLUME_UP/DOWN/MUTE cât rulează DeX → mereu STREAM_MUSIC, fără panoul Samsung; indicator propriu `VolumeOverlay` ca `TYPE_APPLICATION_OVERLAY` (pe Android 10 overlay-ul de accesibilitate nu poate merge pe ecranul DeX: BadTokenException). Modulul v7 dă la boot `WRITE_SECURE_SETTINGS` și `appops SYSTEM_ALERT_WINDOW allow`. Tastele injectate cu `input` ocolesc filtrul – testează doar cu telecomanda.
-- URMEAZĂ: dictarea cu butonul de microfon în DeX, replug HDMI după restart, taskbar-ul DeX vizibil cât e deschisă tastatura.
+  - **Dictare pe TV (0.5.3, modul v8) – MERGE:** butonul de microfon trimite HID `0x0c00cf` (KEY_VOICECOMMAND → VOICE_ASSIST), pe care Android 10 îl tratează în `interceptKeyBeforeQueueing` (pornește Google Assistant) înaintea filtrului de accesibilitate → keylayout-ul îl face `SEARCH`. Bula de dictare = `TvBubble` (TYPE_APPLICATION_OVERLAY pe ecranul DeX, punct portocaliu care pulsează). „Caută imediat după dictare” ascuns pe Android < 11 (ACTION_IME_ENTER nu există).
+- URMEAZĂ: setările Android deschise din S9 TV apar în fereastră DeX cu bară de titlu; taskbar-ul DeX vizibil cât e deschisă tastatura.
 
 ## Plan de lucru (în ordine)
 
