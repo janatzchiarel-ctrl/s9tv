@@ -1,0 +1,25 @@
+name: Build S9 TV
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip project
+        run: unzip -o -q s9tv.zip
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build APK
+        run: |
+          cd s9tv
+          VERSION_CODE=${{ github.run_number }} VERSION_NAME=0.1.${{ github.run_number }} bash build.sh
+      - name: Publish APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create build-${{ github.run_number }} s9tv/S9TV.apk --title "S9 TV build ${{ github.run_number }}" --notes "APK de test"
