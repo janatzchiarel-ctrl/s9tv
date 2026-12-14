@@ -36,43 +36,53 @@
 
         <meta-data android:name="com.samsung.android.keepalive.density" android:value="true" />
 
+        <!-- Iconița de pe telefon: fără interfață; cu DeX pornit arată S9 TV pe TV,
+             altfel deschide setările S9 TV. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:launchMode="singleTask"
-            android:stateNotNeeded="true"
-            android:screenOrientation="sensorLandscape"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode">
-            <meta-data android:name="com.samsung.android.dex.launchwidth" android:value="0" />
-            <meta-data android:name="com.samsung.android.dex.launchheight" android:value="0" />
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.NoDisplay">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
-                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.HOME" />
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
+        </activity>
+
+        <!-- Fără filtru HOME, intenționat: telefonul rămâne telefon (launcher Samsung),
+             S9 TV rulează doar pe ecranul DeX. DeX refuză orice pachet care declară HOME
+             („can't run in Samsung DeX. It's designed for phone Home screens”). -->
+
+        <activity
+            android:name=".TvActivity"
+            android:process=":tv"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:taskAffinity="ro.ioan.s9tv.tv"
+            android:stateNotNeeded="true"
+            android:resizeableActivity="true"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode">
+            <meta-data android:name="com.samsung.android.dex.launchwidth" android:value="0" />
+            <meta-data android:name="com.samsung.android.dex.launchheight" android:value="0" />
         </activity>
 
         <activity
             android:name=".AllAppsActivity"
+            android:process=":tv"
             android:exported="false"
-            android:screenOrientation="sensorLandscape"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode" />
 
         <activity
             android:name=".SettingsActivity"
+            android:process=":tv"
             android:exported="false"
-            android:screenOrientation="sensorLandscape"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode" />
 
         <activity
             android:name=".RemoteActivity"
+            android:process=":tv"
             android:exported="false"
-            android:screenOrientation="sensorLandscape"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode" />
 
         <service

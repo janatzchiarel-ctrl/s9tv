@@ -8,6 +8,7 @@ import android.content.Intent;
 import android.content.res.Configuration;
 import android.graphics.Point;
 import android.graphics.Rect;
+import android.hardware.display.DisplayManager;
 import android.view.Display;
 import android.widget.Toast;
 
@@ -43,6 +44,82 @@ final class DexAdapter {
         return isDex(a) || displayId(a) != Display.DEFAULT_DISPLAY;
     }
 
+    /** Name Samsung gives the DeX desktop display (virtual, shown on HDMI). */
+    private static final String DEX_DISPLAY_NAME = "Desktop";
+    /** Samsung's flag on the DeX desktop display (seen on One UI 2 / Android 10). */
+    private static final int SEM_FLAG_DESKTOP = 0x20000000;
+    /** Display ids are reused low numbers; DeX got 2 in tests. */
+    private static final int MAX_DISPLAY_ID = 64;
+    private static int lastDexId = -1;
+
+    private static boolean isDexDisplay(Display d) {
+        return d != null && d.getDisplayId() != Display.DEFAULT_DISPLAY
+                && (DEX_DISPLAY_NAME.equals(d.getName()) || (d.getFlags() & SEM_FLAG_DESKTOP) != 0);
+    }
+
+    /**
+     * The DeX (TV) display, or null when DeX is not running.
+     * Apps don't get it from getDisplays() (only the bare "HDMI Screen", which DeX
+     * covers), but getDisplay(id) returns it, so probe the ids.
+     */
+    static Display dexDisplay(Context c) {
+        DisplayManager dm = (DisplayManager) c.getSystemService(Context.DISPLAY_SERVICE);
+        if (dm == null) return null;
+        if (lastDexId > 0) {
+            Display d = dm.getDisplay(lastDexId);
+            if (isDexDisplay(d)) return d;
+        }
+        for (int k = 1; k <= MAX_DISPLAY_ID; k++) {
+            Display d = dm.getDisplay(k);
+            if (isDexDisplay(d)) { lastDexId = k; return d; }
+        }
+        lastDexId = -1;
+        return null;
+    }
+
+    static boolean dexRunning(Context c) {
+        return dexDisplay(c) != null;
+    }
+
+    /**
+     * Shows the TV home (TvActivity) full screen on the DeX display.
+     * Returns false when DeX is not running (the phone stays a normal phone).
+     */
+    @SuppressWarnings("deprecation")
+    static boolean startTv(Context c) {
+        Display d = dexDisplay(c);
+        if (d == null) return false;
+        Intent i = new Intent(c, TvActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+        ActivityOptions o = ActivityOptions.makeBasic();
+        o.setLaunchDisplayId(d.getDisplayId());
+        fullscreen(o);
+        try {
+            c.startActivity(i, o.toBundle());
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** WINDOWING_MODE_FULLSCREEN from android.app.WindowConfiguration (hidden). */
+    private static final int WINDOWING_MODE_FULLSCREEN = 1;
+
+    /**
+     * DeX opens every app as a freeform window with a title bar. Asking for the
+     * fullscreen windowing mode gives a real TV look (no title bar, no taskbar).
+     * Hidden API: allowed because the S9 TV Magisk module sets hidden_api_policy=1.
+     */
+    private static void fullscreen(ActivityOptions o) {
+        try {
+            ActivityOptions.class.getMethod("setLaunchWindowingMode", int.class)
+                    .invoke(o, WINDOWING_MODE_FULLSCREEN);
+        } catch (Throwable t) {
+            // Not available: the app still opens maximized.
+            android.util.Log.w("S9TV", "setLaunchWindowingMode: " + t);
+        }
+    }
+
     /** Start an app on the launcher's screen, full size. */
     @SuppressWarnings("deprecation")
     static void launch(Activity a, Intent i) {
@@ -54,6 +131,7 @@ final class DexAdapter {
                 ActivityOptions o = ActivityOptions.makeBasic();
                 o.setLaunchDisplayId(d.getDisplayId());
                 o.setLaunchBounds(new Rect(0, 0, p.x, p.y));
+                fullscreen(o);
                 a.startActivity(i, o.toBundle());
             } else {
                 a.startActivity(i);

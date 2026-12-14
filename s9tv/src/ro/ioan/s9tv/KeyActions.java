@@ -52,7 +52,9 @@ final class KeyActions {
         if (id == null || NONE.equals(id)) return;
         AudioManager am = (AudioManager) s.getSystemService(Context.AUDIO_SERVICE);
         switch (id) {
-            case HOME: s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME); return;
+            case HOME:
+                if (!DexAdapter.startTv(s)) s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME);
+                return;
             case BACK: s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK); return;
             case RECENTS: s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_RECENTS); return;
             case NOTIF: s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS); return;
@@ -64,7 +66,7 @@ final class KeyActions {
             case SCREENSHOT:
                 if (Build.VERSION.SDK_INT >= 28) s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_TAKE_SCREENSHOT);
                 return;
-            case LAUNCHER: open(s, new Intent(s, MainActivity.class)); return;
+            case LAUNCHER: if (!DexAdapter.startTv(s)) open(s, new Intent(s, MainActivity.class)); return;
             case TV_SETTINGS: open(s, new Intent(s, SettingsActivity.class)); return;
             case PLAY: media(am, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE); return;
             case NEXT: media(am, KeyEvent.KEYCODE_MEDIA_NEXT); return;

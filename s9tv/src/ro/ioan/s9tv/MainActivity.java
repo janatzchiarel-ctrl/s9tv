@@ -58,9 +58,21 @@ public class MainActivity extends Activity {
         @Override public void onReceive(Context c, Intent i) { buildTiles(); }
     };
 
+    /** False for the phone launcher icon (MainActivity), true for the TV home on DeX (TvActivity). */
+    private boolean isTvHome() {
+        return this instanceof TvActivity;
+    }
+
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        if (!isTvHome()) {
+            // Phone icon: the phone stays a normal phone. With DeX running, show the TV
+            // home on the TV; otherwise open the S9 TV settings.
+            if (!DexAdapter.startTv(this)) Ui.start(this, new Intent(this, SettingsActivity.class));
+            finish();
+            return;
+        }
         prefs = new Prefs(this);
         setContentView(buildRoot());
 

@@ -70,7 +70,17 @@ Manifest: meta-data DeX `com.samsung.android.dex.launchwidth/height = 0`, `com.s
 - **Etapa C – FĂCUTĂ (fără testul tv).** Modul Magisk `magisk/s9tv-system` (împachetare: `bash magisk/build-module.sh`, instalare: `su -c magisk --install-module <zip>`). Conține: feature `android.software.leanback` (fără `leanback_only`), limitator încărcare 85/80% prin `batt_slate_mode` (praguri în `/data/adb/s9tv/charge_limit`, log în `/data/adb/s9tv/service.log`), **ADB pe Wi-Fi port 5555** pornit la boot (S9+ = `192.168.0.117:5555`; folosit când USB-C e ocupat de adaptorul HDMI – laptopul NU se poate lega prin USB-A-ul adaptorului). `ro.build.characteristics=tv` există dar e oprit: se pornește cu `touch /data/adb/s9tv/tv_characteristics` + reboot – de testat odată cu DeX. Priv-app: nu, S9 TV rămâne user app.
 - Debloat: 48 de pachete + Bixby dezactivate ca root, lista în `magisk/debloat.txt` (verificat că persistă după reboot).
 - Proiectul **Acasa** NU e pe acest PC (căutat 2026-12-14). Utilizatorul trebuie să copieze folderul (`acasa`, `docs`, `h1`, `scripts`, `dist`); nota de predare e `docs/predare-claude.md`, UI-ul e în `acasa/src/ro/ioan/acasa/HomeView.java` și trebuie refolosit, nu refăcut. Utilizatorul vrea ca S9 TV să funcționeze ca un Android TV box, fără probleme de UI, intuitiv.
-- Urmează: Etapa D (DeX pe HDMI) + Etapa E (UI din Acasa).
+- **Cerință nouă (2026-12-14): telefonul rămâne telefon NORMAL** (launcher Samsung, One UI); DOAR ecranul DeX/TV se poartă ca Android TV box. Din modul s-a scos `android.software.leanback` (făcea uiMode=television pe tot telefonul).
+- **Etapa D – în lucru, ce s-a aflat (testat pe S9+):**
+  - DeX refuză orice pachet care declară HOME („can't run in Samsung DeX. It's designed for phone Home screens”) → S9 TV NU mai are filtru HOME; `MainActivity` e doar iconița de pe telefon (NoDisplay: cu DeX → TV, fără DeX → Setări). UI-ul TV e `TvActivity` (extends MainActivity).
+  - Ecranul DeX = display virtual „Desktop” (id 2 în teste, flag Samsung 0x20000000). Aplicațiile NU îl primesc din `getDisplays()` (doar „HDMI Screen”, care e acoperit de DeX), dar `getDisplay(id)` îl dă → `DexAdapter.dexDisplay()` caută id-urile 1..64.
+  - DeX nu lasă același proces pe telefon și pe TV („Restart S9 TV?”) → ecranele TV (Tv/AllApps/Settings/Remote) rulează în procesul `:tv`; `Prefs` citește cu MODE_MULTI_PROCESS + commit().
+  - Fullscreen fără bară de titlu/taskbar: `ActivityOptions.setLaunchWindowingMode(1)` prin reflecție (API ascuns permis de `settings put global hidden_api_policy 1`, pus în modul) + modul imersiv. NU trimite launchBounds din procesul telefonului (dimensiunea vine scalată greșit, 731x411).
+  - `VoiceKeyService`: fără DeX nu interceptează nimic (telefon normal); cu DeX, Home → `DexAdapter.startTv`. Pornește S9 TV automat când apare ecranul DeX (DisplayListener, 2,5 s).
+  - **`am force-stop ro.ioan.s9tv` scoate serviciul din lista de accesibilitate** (Samsung) – nu-l folosi; reactivare: `settings put secure enabled_accessibility_services ...` + `accessibility_enabled 1`.
+  - Comenzi utile: `adb -s 192.168.0.117:5555 exec-out screencap -p -d 1` = ce e pe HDMI; `input -d 2 tap/keyevent` = intrare pe ecranul DeX.
+  - De verificat: lansarea YouTube/Stremio din dale în fullscreen, replug HDMI, telecomanda BT, dictarea în DeX.
+- Urmează: terminarea Etapei D + Etapa E (UI din Acasa – proiectul trebuie copiat pe PC).
 
 ## Plan de lucru (în ordine)
 

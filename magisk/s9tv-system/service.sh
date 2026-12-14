@@ -12,6 +12,9 @@ if [ ! -f $CFG/no_adb_wifi ]; then
   stop adbd; start adbd
 fi
 
+# --- API-uri ascunse permise (S9 TV cere fullscreen în DeX prin ActivityOptions) ---
+settings put global hidden_api_policy 1
+
 # --- Limitator încărcare: oprește la HIGH%, repornește la LOW% ---
 # Valori în $CFG/charge_limit (ex. "85 80"); dezactivare: echo 0 > $CFG/charge_limit
 B=/sys/class/power_supply/battery

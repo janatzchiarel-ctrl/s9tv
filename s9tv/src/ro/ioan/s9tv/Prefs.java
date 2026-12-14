@@ -13,15 +13,24 @@ final class Prefs {
 
     static final int SIZE_SMALL = 0, SIZE_MEDIUM = 1, SIZE_LARGE = 2;
 
-    private final SharedPreferences sp;
+    private final Context ctx;
 
     Prefs(Context c) {
-        sp = c.getSharedPreferences(FILE, Context.MODE_PRIVATE);
+        ctx = c.getApplicationContext() != null ? c.getApplicationContext() : c;
+    }
+
+    /**
+     * The TV screens run in process ":tv", the key service in the main process.
+     * MODE_MULTI_PROCESS re-reads the file when the other process changed it.
+     */
+    @SuppressWarnings("deprecation")
+    private SharedPreferences sp() {
+        return ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE | Context.MODE_MULTI_PROCESS);
     }
 
     // ---- favorites (ordered) ----
     List<String> favorites() {
-        String raw = sp.getString("favorites", "");
+        String raw = sp().getString("favorites", "");
         List<String> out = new ArrayList<>();
         if (raw.isEmpty()) return out;
         out.addAll(Arrays.asList(raw.split("\\|")));
@@ -35,7 +44,7 @@ final class Prefs {
             if (b.length() > 0) b.append('|');
             b.append(s);
         }
-        sp.edit().putString("favorites", b.toString()).apply();
+        sp().edit().putString("favorites", b.toString()).commit();
         bump();
     }
 
@@ -60,8 +69,8 @@ final class Prefs {
     }
 
     // ---- UI settings ----
-    int tileSize() { return sp.getInt("tileSize", SIZE_MEDIUM); }
-    void setTileSize(int v) { sp.edit().putInt("tileSize", v).apply(); bump(); }
+    int tileSize() { return sp().getInt("tileSize", SIZE_MEDIUM); }
+    void setTileSize(int v) { sp().edit().putInt("tileSize", v).commit(); bump(); }
 
     float tileScale() {
         switch (tileSize()) {
@@ -71,41 +80,41 @@ final class Prefs {
         }
     }
 
-    boolean clock24() { return sp.getBoolean("clock24", true); }
-    void setClock24(boolean v) { sp.edit().putBoolean("clock24", v).apply(); bump(); }
+    boolean clock24() { return sp().getBoolean("clock24", true); }
+    void setClock24(boolean v) { sp().edit().putBoolean("clock24", v).commit(); bump(); }
 
-    boolean keepScreenOn() { return sp.getBoolean("keepOn", true); }
-    void setKeepScreenOn(boolean v) { sp.edit().putBoolean("keepOn", v).apply(); bump(); }
+    boolean keepScreenOn() { return sp().getBoolean("keepOn", true); }
+    void setKeepScreenOn(boolean v) { sp().edit().putBoolean("keepOn", v).commit(); bump(); }
 
-    boolean showQuickRow() { return sp.getBoolean("quickRow", true); }
-    void setShowQuickRow(boolean v) { sp.edit().putBoolean("quickRow", v).apply(); bump(); }
+    boolean showQuickRow() { return sp().getBoolean("quickRow", true); }
+    void setShowQuickRow(boolean v) { sp().edit().putBoolean("quickRow", v).commit(); bump(); }
 
-    boolean hideSystemBars() { return sp.getBoolean("immersive", true); }
-    void setHideSystemBars(boolean v) { sp.edit().putBoolean("immersive", v).apply(); bump(); }
+    boolean hideSystemBars() { return sp().getBoolean("immersive", true); }
+    void setHideSystemBars(boolean v) { sp().edit().putBoolean("immersive", v).commit(); bump(); }
 
     // ---- voice / remote mic ----
-    int micKey() { return sp.getInt("micKey", 0); }
-    void setMicKey(int v) { sp.edit().putInt("micKey", v).apply(); }
+    int micKey() { return sp().getInt("micKey", 0); }
+    void setMicKey(int v) { sp().edit().putInt("micKey", v).commit(); }
 
-    boolean learnMic() { return sp.getBoolean("learnMic", false); }
-    void setLearnMic(boolean v) { sp.edit().putBoolean("learnMic", v).apply(); }
+    boolean learnMic() { return sp().getBoolean("learnMic", false); }
+    void setLearnMic(boolean v) { sp().edit().putBoolean("learnMic", v).commit(); }
 
-    int lastKey() { return sp.getInt("lastKey", 0); }
-    void setLastKey(int v) { sp.edit().putInt("lastKey", v).apply(); }
+    int lastKey() { return sp().getInt("lastKey", 0); }
+    void setLastKey(int v) { sp().edit().putInt("lastKey", v).commit(); }
 
     static final String[] LANGS = {"ro-RO", "en-US", "de-DE"};
     static final String[] LANG_NAMES = {"Română", "English", "Deutsch"};
-    int voiceLangIndex() { return sp.getInt("voiceLang", 0); }
+    int voiceLangIndex() { return sp().getInt("voiceLang", 0); }
     String voiceLang() { return LANGS[Math.max(0, Math.min(LANGS.length - 1, voiceLangIndex()))]; }
-    void cycleVoiceLang() { sp.edit().putInt("voiceLang", (voiceLangIndex() + 1) % LANGS.length).apply(); }
+    void cycleVoiceLang() { sp().edit().putInt("voiceLang", (voiceLangIndex() + 1) % LANGS.length).commit(); }
 
-    boolean autoEnter() { return sp.getBoolean("autoEnter", false); }
-    void setAutoEnter(boolean v) { sp.edit().putBoolean("autoEnter", v).apply(); }
+    boolean autoEnter() { return sp().getBoolean("autoEnter", false); }
+    void setAutoEnter(boolean v) { sp().edit().putBoolean("autoEnter", v).commit(); }
 
     // ---- remote key mapping: keycode -> action id ("home", "app:pkg", ...) ----
     java.util.LinkedHashMap<Integer, String> keymap() {
         java.util.LinkedHashMap<Integer, String> m = new java.util.LinkedHashMap<>();
-        String raw = sp.getString("keymap", "");
+        String raw = sp().getString("keymap", "");
         if (raw.isEmpty()) return m;
         for (String part : raw.split(";")) {
             int eq = part.indexOf('=');
@@ -122,7 +131,7 @@ final class Prefs {
             if (b.length() > 0) b.append(';');
             b.append(e.getKey()).append('=').append(e.getValue());
         }
-        sp.edit().putString("keymap", b.toString()).apply();
+        sp().edit().putString("keymap", b.toString()).commit();
     }
 
     String actionFor(int code) { return keymap().get(code); }
@@ -139,10 +148,10 @@ final class Prefs {
         saveKeymap(m);
     }
 
-    boolean learnAny() { return sp.getBoolean("learnAny", false); }
-    void setLearnAny(boolean v) { sp.edit().putBoolean("learnAny", v).apply(); }
+    boolean learnAny() { return sp().getBoolean("learnAny", false); }
+    void setLearnAny(boolean v) { sp().edit().putBoolean("learnAny", v).commit(); }
 
     /** Increments on every change so the home screen knows it must rebuild. */
-    int version() { return sp.getInt("version", 0); }
-    void bump() { sp.edit().putInt("version", version() + 1).apply(); }
+    int version() { return sp().getInt("version", 0); }
+    void bump() { sp().edit().putInt("version", version() + 1).commit(); }
 }

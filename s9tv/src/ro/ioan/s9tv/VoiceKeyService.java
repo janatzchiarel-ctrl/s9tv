@@ -7,6 +7,7 @@ import android.content.ClipboardManager;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.PixelFormat;
+import android.hardware.display.DisplayManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -38,16 +39,39 @@ public class VoiceKeyService extends AccessibilityService implements Recognition
     private WindowManager wm;
     private SpeechRecognizer recognizer;
     private LinearLayout bubble;
+    private WindowManager bubbleWm;
     private TextView bubbleText;
     private boolean listening;
     private int swallowUp = -1;
     private final Handler h = new Handler(Looper.getMainLooper());
+
+    // ------------------------------------------------- auto-start on the TV
+
+    /** When the DeX display appears (HDMI plugged in), show the TV home on it. */
+    private final DisplayManager.DisplayListener displayListener = new DisplayManager.DisplayListener() {
+        @Override public void onDisplayAdded(int id) { scheduleTvStart(); }
+        @Override public void onDisplayRemoved(int id) {}
+        @Override public void onDisplayChanged(int id) {}
+    };
+
+    private final Runnable tvStart = new Runnable() {
+        @Override public void run() { DexAdapter.startTv(VoiceKeyService.this); }
+    };
+
+    private void scheduleTvStart() {
+        h.removeCallbacks(tvStart);
+        // DeX draws its own desktop first; start after it so we end up on top.
+        h.postDelayed(tvStart, 2500);
+    }
 
     @Override
     protected void onServiceConnected() {
         super.onServiceConnected();
         prefs = new Prefs(this);
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
+        DisplayManager dm = (DisplayManager) getSystemService(DISPLAY_SERVICE);
+        if (dm != null) dm.registerDisplayListener(displayListener, h);
+        if (DexAdapter.dexRunning(this)) scheduleTvStart();
     }
 
     @Override public void onAccessibilityEvent(AccessibilityEvent event) {}
@@ -55,6 +79,9 @@ public class VoiceKeyService extends AccessibilityService implements Recognition
 
     @Override
     public void onDestroy() {
+        h.removeCallbacks(tvStart);
+        DisplayManager dm = (DisplayManager) getSystemService(DISPLAY_SERVICE);
+        if (dm != null) dm.unregisterDisplayListener(displayListener);
         cancel();
         if (recognizer != null) { recognizer.destroy(); recognizer = null; }
         super.onDestroy();
@@ -112,6 +139,12 @@ public class VoiceKeyService extends AccessibilityService implements Recognition
             }
         }
 
+        // Without DeX the phone is a normal phone: leave every key to the system.
+        if (!DexAdapter.dexRunning(this)) {
+            if (listening && !down) cancel();
+            return false;
+        }
+
         if (listening && code == KeyEvent.KEYCODE_BACK) {
             if (!down) cancel();
             return true;
@@ -131,11 +164,11 @@ public class VoiceKeyService extends AccessibilityService implements Recognition
             return true;
         }
 
-        // Remote's Home should always go home, even if the system ignores it.
+        // Remote's Home on the TV goes to the S9 TV home, never to the DeX desktop.
         if (code == KeyEvent.KEYCODE_HOME) {
             if (!down) {
                 if (listening) cancel();
-                performGlobalAction(GLOBAL_ACTION_HOME);
+                if (!DexAdapter.startTv(this)) performGlobalAction(GLOBAL_ACTION_HOME);
             }
             return true;
         }
@@ -287,13 +320,23 @@ public class VoiceKeyService extends AccessibilityService implements Recognition
     private void showBubble(String text) {
         h.removeCallbacks(hideRunnable);
         if (bubble == null) {
-            bubble = new LinearLayout(this);
+            // Show the bubble on the TV (DeX display) when DeX runs, else on the phone.
+            android.view.Display tv = DexAdapter.dexDisplay(this);
+            android.content.Context ctx = this;
+            bubbleWm = wm;
+            if (tv != null) {
+                try {
+                    ctx = createDisplayContext(tv);
+                    bubbleWm = (WindowManager) ctx.getSystemService(WINDOW_SERVICE);
+                } catch (Exception e) { ctx = this; bubbleWm = wm; }
+            }
+            bubble = new LinearLayout(ctx);
             bubble.setOrientation(LinearLayout.HORIZONTAL);
             bubble.setGravity(Gravity.CENTER);
             int p = Ui.dp(this, 18);
             bubble.setPadding(Ui.dp(this, 28), p, Ui.dp(this, 28), p);
             bubble.setBackground(Ui.rounded(this, 0xEE1C1F3A, 40));
-            bubbleText = Ui.text(this, "", 22, Ui.TEXT, true);
+            bubbleText = Ui.text(ctx, "", 22, Ui.TEXT, true);
             bubbleText.setMaxWidth(getResources().getDisplayMetrics().widthPixels * 8 / 10);
             bubble.addView(bubbleText);
 
@@ -306,7 +349,12 @@ public class VoiceKeyService extends AccessibilityService implements Recognition
                     PixelFormat.TRANSLUCENT);
             lp.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
             lp.y = Ui.dp(this, 60);
-            try { wm.addView(bubble, lp); } catch (Exception e) { bubble = null; toast(text); return; }
+            try { bubbleWm.addView(bubble, lp); } catch (Exception e) {
+                // Android 10 may refuse accessibility overlays off the phone screen.
+                if (bubbleWm != wm) {
+                    try { bubbleWm = wm; wm.addView(bubble, lp); } catch (Exception e2) { bubble = null; toast(text); return; }
+                } else { bubble = null; toast(text); return; }
+            }
         }
         bubbleText.setText(text);
     }
@@ -324,7 +372,7 @@ public class VoiceKeyService extends AccessibilityService implements Recognition
     private void hideBubble() {
         h.removeCallbacks(hideRunnable);
         if (bubble != null) {
-            try { wm.removeView(bubble); } catch (Exception ignored) {}
+            try { (bubbleWm != null ? bubbleWm : wm).removeView(bubble); } catch (Exception ignored) {}
             bubble = null;
             bubbleText = null;
         }
