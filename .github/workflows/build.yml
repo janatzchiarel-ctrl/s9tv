@@ -2,6 +2,11 @@ name: Build S9 TV
 on:
   push:
   workflow_dispatch:
+    inputs:
+      release:
+        description: "Publică Release cu APK-ul"
+        type: boolean
+        default: false
 permissions:
   contents: write
 jobs:
@@ -9,8 +14,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Unzip project
-        run: unzip -o -q s9tv.zip
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -19,7 +22,13 @@ jobs:
         run: |
           cd s9tv
           VERSION_CODE=${{ github.run_number }} VERSION_NAME=0.1.${{ github.run_number }} bash build.sh
-      - name: Publish APK
+      - name: Upload APK (artifact)
+        uses: actions/upload-artifact@v4
+        with:
+          name: S9TV-${{ github.run_number }}
+          path: s9tv/S9TV.apk
+      - name: Publish Release
+        if: github.event_name == 'workflow_dispatch' && inputs.release
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release create build-${{ github.run_number }} s9tv/S9TV.apk --title "S9 TV build ${{ github.run_number }}" --notes "APK de test"

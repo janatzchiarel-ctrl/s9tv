@@ -1,0 +1,105 @@
+# S9 TV – context complet al proiectului (pentru Claude Code)
+
+> Acest fișier a fost scris de Claude (în aplicația Claude, pe telefonul utilizatorului) ca să predea tot proiectul către Claude Code de pe PC. Citește-l integral înainte de orice acțiune.
+
+## Cine e utilizatorul și cum lucrăm
+
+- **Ioan** (Sighișoara, România). Vorbește cu el **în română**.
+- Tehnic: face reparații electronice (SMD/BGA), lucrează în IT support. Explică direct, fără fluff.
+- Vrea **un proiect bine planificat**, nu versiuni mărunte una după alta. Strânge modificările și livrează versiuni consolidate, testate.
+- Telefonul zilnic: **Galaxy S10** (One UI, fără root) – folosit pentru teste.
+- Ținta: **Galaxy S9+ (Exynos 9810, probabil SM-G965F)**, ecran spart, folosit doar ca TV box. Utilizatorul acceptă orice risc (wipe, deblocare bootloader, flash) pe S9+.
+- Are o telecomandă Bluetooth cu buton de microfon. Are și un Fire TV Stick 4K pe care a făcut deja un launcher custom numit **„Acasa”** (fork de Homestead), tot cu Claude Code, pe acest PC. Vrea ca S9 TV să arate și să se comporte ca acel launcher → **întreabă-l unde e proiectul Acasa pe PC** și preia stilul (culori, animații, focus, comportament telecomandă).
+
+## Scopul
+
+Transformă S9+ într-un **TV box** care să nu pară telefon sau Samsung DeX:
+
+- Imagine pe TV prin USB-C → HDMI (adaptor cu încărcare PD, compatibil DeX).
+- **Arhitectură aleasă: hibrid.** Samsung DeX e folosit doar ca „motor” (ecran extern separat, rezoluție nativă 16:9, sunet pe HDMI, driver stabil). **Toată interfața e a noastră**, în stil Fire OS / Android TV. Tot ce ține de DeX stă într-o singură clasă adaptor (`DexAdapter.java`) ca să putem trece ulterior pe alt motor (desktop mode AOSP / ROM custom) fără să rescriem aplicația.
+- De ce nu ROM custom acum: HDMI pe LineageOS pentru S9+ e nesigur (rapoarte de pâlpâire/nefuncționare). Stock One UI + Magisk are HDMI garantat.
+- **Fără HDMI-CEC** (DisplayPort alt-mode nu are CEC; utilizatorul acceptă 2 telecomenzi). Idee pentru viitor, doar dacă cere: ESP32 pe pinul 13 HDMI ca punte CEC → BT HID.
+
+### Ecranul principal (cerut explicit de utilizator)
+- Stil Fire OS: fundal închis, dale mari 16:9, focus clar (mărire + contur alb).
+- **Doar 3 dale:** YouTube (prioritate SmartTube `com.teamsmart.videomanager.tv` → YouTube TV → YouTube), **Stremio** (`com.stremio.one`), **Toate aplicațiile**.
+- **Sus în colțul din dreapta: ceasul și rotița de setări.** Nimic altceva.
+- Nicio urmă vizibilă de DeX (taskbar, ferestre, bare de titlu).
+
+## Starea codului
+
+Repo: `https://github.com/janatzchiarel-ctrl/s9tv`
+
+Structură: codul e în folderul `s9tv/` (versionat normal; zip-urile vechi au fost șterse pe 2026-12-14 – atenție, `s9tv.zip` din repo era o versiune veche, cea completă era `s9tv (1).zip`).
+- Workflow-ul `.github/workflows/build.yml` compilează la fiecare push și încarcă APK-ul ca **artifact**. **Release** (`build-<run_number>`) se publică doar manual: Actions → Build S9 TV → Run workflow → bifă „release” (versiuni consolidate).
+- Repo local pe PC: `C:SERSHPDOCUMENTSS9TV`.
+
+### BUILD
+- Fără Gradle. `build.sh` folosește direct: `aapt2` (resurse) → `javac -source 8 -target 8 -bootclasspath android.jar` → `d8` → `zipalign` → `apksigner`.
+- `minSdk 26`, `targetSdk 34`. Java pur, **fără AndroidX/biblioteci**, UI construit din cod.
+- Semnare: `s9tv/keystore.jks`, alias `s9tv`, parola `s9tvtest` (cheie de test; păstreaz-o ca update-urile să se instaleze peste).
+- Variabile utile: `ANDROID_HOME`, sau `AAPT2`, `D8`, `ANDROID_JAR` explicite; `SKIP_DEX=1` oprește înainte de dex (doar verificare compilare).
+- Pe Windows (testat 2026-12-14, merge): din Git Bash `ANDROID_HOME="$LOCALAPPDATA/Android/Sdk" bash s9tv/build.sh` (build-tools 36.1.0, android-34, JDK 25). Scriptul găsește singur `.exe/.bat` și folosește `jar` dacă lipsește `zip`. adb e instalat prin winget (platform-tools).
+- Evită lambda-urile Java (s-a lucrat cu un android.jar fără `LambdaMetafactory`; clase anonime merg peste tot).
+
+### Fișiere (package `ro.ioan.s9tv`)
+| Fișier | Rol |
+|---|---|
+| `MainActivity` | Ecranul principal Fire-OS: 3 dale + ceas + rotiță. HOME + LAUNCHER + LEANBACK_LAUNCHER. Back/Home → focus pe prima dală. MENU → setări. |
+| `AllAppsActivity` | Grila cu toate aplicațiile; OK = deschide, ține OK/MENU = opțiuni (info, dezinstalare). |
+| `SettingsActivity` | Setări TV: mărime dale, format oră, ecran aprins, imersiv; secțiuni Telecomandă și Microfon (serviciu, permisiune, asistent implicit, limbă dictare ro/en/de, Enter automat, învățare buton mic, test taste, câmp test); scurtături la setările Android. |
+| `RemoteActivity` | „Butoane telecomandă”: învață orice buton și îi atribuie o acțiune (Home, Înapoi, Recente, media, volum, dictare, deschide aplicație, blocare etc.). |
+| `VoiceKeyService` | AccessibilityService cu `flagRequestFilterKeyEvents`: prinde tastele înaintea sistemului (Home, SEARCH/ASSIST → fără Bixby), aplică remaparea, face dictare cu `SpeechRecognizer` și scrie textul în câmpul focusat (ACTION_SET_TEXT / paste). Bulă overlay `TYPE_ACCESSIBILITY_OVERLAY`. |
+| `KeyActions` | Lista de acțiuni și execuția lor (global actions, media keys, aplicații). |
+| `DexAdapter` | **Singurul loc care știe de DeX**: detectare DeX (`semDesktopModeEnabled`), lansare aplicații pe același display, la dimensiunea întregului ecran (`setLaunchDisplayId` + `setLaunchBounds`). |
+| `Apps` | Listă aplicații (preferă intrarea LEANBACK). |
+| `Prefs`, `Ui`, `ServiceState` | Setări, stil comun (carduri, focus), stare serviciu accesibilitate. |
+| `ClockDream` | Screensaver cu ceas care se mută (anti burn-in). |
+
+Manifest: meta-data DeX `com.samsung.android.dex.launchwidth/height = 0`, `com.samsung.android.keepalive.density`, `<queries>` pentru launcher/leanback/recognition și pachetele YouTube/Stremio.
+
+**Netestat încă pe dispozitiv real:** dictarea, remaparea, comportamentul în DeX. Primul test real pe S10 abia urmează – întreabă utilizatorul ce a observat.
+
+## Plan de lucru (în ordine)
+
+### Etapa A – Root S9+ (oprește-te la fiecare pas fizic și explică exact ce să facă)
+1. Unelte PC: platform-tools (adb), drivere Samsung USB, Odin (sau CLI dacă e fiabil).
+2. Pe telefon: Developer options, USB debugging, OEM unlocking.
+3. Prin adb: model, CSC, `ro.build.PDA`, versiune Android, stare KG/RMM.
+4. Firmware stock exact pentru model + CSC (samloader/Bifrost/Frija), verifică integritatea.
+5. Urmează **documentația oficială Magisk, secțiunea Samsung** (https://topjohnwu.github.io/Magisk/install.html) – nu presupune metoda, verifică pentru S9+ pe firmware-ul găsit.
+6. Deblocare bootloader (wipe acceptat), patch AP în Magisk, flash BL + AP patch-uit + CP + CSC conform ghidului.
+7. Verifică `adb shell su -c id` → `uid=0`. Explică dacă e nevoie de combinație de taste la boot.
+8. **Înainte de orice flash arată ce fișiere scrii și pe ce partiții.** Dacă ceva eșuează, oprește-te și propune soluții – fără improvizații riscante.
+
+### Etapa B – Instalare și configurare prin adb
+- `adb install -r S9TV.apk` (ultimul Release).
+- `pm grant ro.ioan.s9tv android.permission.RECORD_AUDIO`
+- Activează serviciul `ro.ioan.s9tv/ro.ioan.s9tv.VoiceKeyService` în `settings secure enabled_accessibility_services` (păstrează ce există) + `accessibility_enabled 1`.
+- `cmd package set-home-activity ro.ioan.s9tv/.MainActivity`
+- Asistent implicit → none; Bixby: `pm disable-user --user 0` (nu dezinstala).
+- Protect battery (85%) dacă există. Notă: utilizatorul poate scoate bateria și alimenta direct (~4.0–4.2 V pe pinii bateriei) – doar dacă cere.
+
+### Etapa C – Modul Magisk „S9 TV system”
+- Feature `android.software.leanback` (+ `android.software.leanback_only` doar dacă nu strică) printr-un XML în `system/etc/permissions/`.
+- `ro.build.characteristics=tv` prin `resetprop` în `service.sh`/`post-fs-data.sh` (testează efectul asupra aplicațiilor și al DeX!).
+- S9 TV ca priv-app (sau păstrată ca user app, dacă priv-app creează probleme).
+- Opțional: densitate/rezoluție pentru display-ul HDMI (`wm density -d <id>` / `wm size`) la conectare.
+- Debloat Samsung inutil pentru un TV box (listă confirmată cu utilizatorul).
+
+### Etapa D – Adaptorul DeX
+- Pornire automată S9 TV pe ecranul DeX la conectarea HDMI.
+- Ascunderea completă a UI-ului DeX (taskbar, fundal, iconițe): întâi prin setările DeX, apoi, cu root, investighează dezactivarea/înlocuirea launcher-ului DeX **fără** să strici sesiunea DeX. Experimentează pas cu pas, cu rollback.
+- Aplicațiile lansate trebuie să apară fullscreen, fără bară de titlu.
+- Ecranul telefonului: stins sau folosit ca touchpad.
+- Alternativă de rezervă: oglindire cu `wm size 1920x1080` pe ecranul intern.
+
+### Etapa E – Finisaj UI
+- Preia aspectul/comportamentul din launcher-ul **Acasa** (întreabă calea pe PC).
+- Animații fluide, focus Fire OS, sunete opționale, aceeași experiență ca pe Fire TV Stick.
+
+## Reguli
+- Lucrează în română cu utilizatorul.
+- Nu șterge nimic de pe PC în afara folderelor de lucru create pentru proiect.
+- Livrează versiuni consolidate; nu publica Release la fiecare mică modificare.
+- La sfârșitul fiecărei etape scrie un scurt raport (ce s-a făcut, ce comenzi, ce a eșuat) și actualizează acest CLAUDE.md cu starea nouă.

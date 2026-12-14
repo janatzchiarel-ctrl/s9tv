@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">S9 TV</string>
+    <string name="dream_name">S9 TV – Ceas</string>
+    <string name="voice_name">S9 TV – Telecomandă (butoane + dictare)</string>
+    <string name="voice_desc">Face să meargă toate butoanele telecomenzii (Home, media, butoane personalizate) și prinde butonul de microfon în loc de Bixby/Google, scriind ce spui în câmpul selectat.</string>
+</resources>
