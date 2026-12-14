@@ -136,6 +136,14 @@ final class Ui {
     }
 
     static boolean start(Context c, Intent i) {
+        // On the TV: other apps (Android settings, Wi-Fi…) in their own task, full screen on
+        // the DeX display, like the apps from the home screen; never a DeX window.
+        if (c instanceof Activity && DexAdapter.onExternalScreen((Activity) c)) {
+            boolean ours = i.getComponent() != null && c.getPackageName().equals(i.getComponent().getPackageName());
+            if (!ours) i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            DexAdapter.launch((Activity) c, i);
+            return true;
+        }
         try {
             if (!(c instanceof Activity)) i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             c.startActivity(i);

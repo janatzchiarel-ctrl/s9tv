@@ -63,6 +63,24 @@ public class VoiceKeyService extends AccessibilityService implements Recognition
         }
     };
 
+    /** HDMI sound output appears (TV turned on, adapter plugged): keep the sound on the TV. */
+    private final android.media.AudioDeviceCallback audioDevices = new android.media.AudioDeviceCallback() {
+        @Override public void onAudioDevicesAdded(android.media.AudioDeviceInfo[] added) {
+            for (android.media.AudioDeviceInfo d : added) {
+                if (d.isSink() && d.getType() == android.media.AudioDeviceInfo.TYPE_HDMI) {
+                    h.removeCallbacks(tvAudio);
+                    h.postDelayed(tvAudio, 1500);
+                }
+            }
+        }
+    };
+
+    private final Runnable tvAudio = new Runnable() {
+        @Override public void run() {
+            if (DexAdapter.dexRunning(VoiceKeyService.this)) DexAdapter.tvAudio(VoiceKeyService.this);
+        }
+    };
+
     /** Samsung puts its own keyboard back when DeX starts: on the TV keep LeanKey. */
     private final android.database.ContentObserver imeObserver = new android.database.ContentObserver(h) {
         @Override public void onChange(boolean selfChange) {
@@ -89,6 +107,8 @@ public class VoiceKeyService extends AccessibilityService implements Recognition
         prefs = new Prefs(this);
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
         volume = new VolumeOverlay(this);
+        android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
+        if (am != null) am.registerAudioDeviceCallback(audioDevices, h);
         DisplayManager dm = (DisplayManager) getSystemService(DISPLAY_SERVICE);
         if (dm != null) dm.registerDisplayListener(displayListener, h);
         getContentResolver().registerContentObserver(
@@ -108,6 +128,9 @@ public class VoiceKeyService extends AccessibilityService implements Recognition
         getContentResolver().unregisterContentObserver(imeObserver);
         h.removeCallbacks(tvKeyboard);
         if (volume != null) volume.hideNow();
+        h.removeCallbacks(tvAudio);
+        android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
+        if (am != null) am.unregisterAudioDeviceCallback(audioDevices);
         cancel();
         if (recognizer != null) { recognizer.destroy(); recognizer = null; }
         super.onDestroy();

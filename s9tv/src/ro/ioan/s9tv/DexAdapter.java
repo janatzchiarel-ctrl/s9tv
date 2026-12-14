@@ -124,6 +124,7 @@ final class DexAdapter {
             android.util.Log.w("S9TV", "policy_control: " + e);
         }
         tvKeyboard(c, on);
+        if (on) tvAudio(c);
     }
 
     /** On-screen keyboard made for a remote (D-pad); used only while DeX runs. */
@@ -157,6 +158,33 @@ final class DexAdapter {
             }
         } catch (Exception e) {
             android.util.Log.w("S9TV", "keyboard: " + e);
+        }
+    }
+
+    // ------------------------------------------------------------------ sound
+
+    /** AudioSystem.DEVICE_OUT_AUX_DIGITAL (HDMI). */
+    private static final int OUT_HDMI = 0x400;
+
+    /**
+     * Sound on the TV: Samsung keeps a "default output" of its own (the DeX volume panel's
+     * "Change audio output") and sometimes leaves it on the phone speaker with HDMI connected.
+     * Same call as that button: AudioManager.setDeviceToForceByUser(device, address, false).
+     */
+    static void tvAudio(Context c) {
+        try {
+            android.media.AudioManager am = (android.media.AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
+            boolean hdmi = false;
+            for (android.media.AudioDeviceInfo d : am.getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS)) {
+                if (d.getType() == android.media.AudioDeviceInfo.TYPE_HDMI) hdmi = true;
+            }
+            if (!hdmi) return;
+            java.lang.reflect.Method m = android.media.AudioManager.class.getMethod("setDeviceToForceByUser",
+                    int.class, String.class, boolean.class);
+            Object r = m.invoke(am, OUT_HDMI, "", false);
+            android.util.Log.i("S9TV", "sound -> HDMI: " + r);
+        } catch (Throwable t) {
+            android.util.Log.w("S9TV", "sound -> HDMI: " + t);
         }
     }
 
