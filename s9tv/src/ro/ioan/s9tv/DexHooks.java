@@ -39,6 +39,7 @@ public class DexHooks implements IXposedHookLoadPackage {
             hookLaunchParams(lp.classLoader);
             hookWifiPasswords(lp.classLoader);
             hookHome(lp.classLoader);
+            hookSystemBars(lp.classLoader);
         }
         // MultiWindowDecorSupport lives in the framework, loaded in every app process.
         hookCaption();
@@ -78,6 +79,49 @@ public class DexHooks implements IXposedHookLoadPackage {
             XposedBridge.log(TAG + "home hooked");
         } catch (Throwable t) {
             XposedBridge.log(TAG + "RootActivityContainer: " + t);
+        }
+    }
+
+    private static final int HIDE_NAVIGATION = 0x2;   // View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+    private static int barsLogged;
+
+    /**
+     * DeX taskbar while the keyboard is open: on the DeX display the taskbar is the navigation
+     * bar, and DisplayPolicy.updateSystemBarsLw drops HIDE_NAVIGATION while the IME is shown.
+     * On the TV a window that asked for a hidden navigation bar keeps it hidden.
+     */
+    private static void hookSystemBars(ClassLoader cl) {
+        try {
+            Class<?> dp = Class.forName("com.android.server.wm.DisplayPolicy", false, cl);
+            XposedBridge.hookAllMethods(dp, "updateSystemBarsLw", new XC_MethodHook() {
+                @Override
+                protected void afterHookedMethod(MethodHookParam p) {
+                    try {
+                        if (p.args.length < 3 || !(p.args[2] instanceof Integer)) return;
+                        Object r = p.getResult();
+                        if (!(r instanceof android.util.Pair)) return;
+                        android.util.Pair<?, ?> pair = (android.util.Pair<?, ?>) r;
+                        if (!(pair.first instanceof Integer)) return;
+                        Object dc = field(p.thisObject, "mDisplayContent");
+                        int display = (Integer) dc.getClass().getMethod("getDisplayId").invoke(dc);
+                        if (display == DEFAULT_DISPLAY) return;
+                        int req = (Integer) p.args[2], res = (Integer) pair.first;
+                        if ((res & HIDE_NAVIGATION) != 0) return;
+                        if (barsLogged < 5) {
+                            barsLogged++;
+                            XposedBridge.log(TAG + "bars display " + display + " req 0x"
+                                    + Integer.toHexString(req) + " res 0x" + Integer.toHexString(res));
+                        }
+                        if ((req & HIDE_NAVIGATION) == 0) return;
+                        p.setResult(new android.util.Pair<Object, Object>(res | HIDE_NAVIGATION, pair.second));
+                    } catch (Throwable t) {
+                        XposedBridge.log(TAG + "bars: " + t);
+                    }
+                }
+            });
+            XposedBridge.log(TAG + "system bars hooked");
+        } catch (Throwable t) {
+            XposedBridge.log(TAG + "DisplayPolicy: " + t);
         }
     }
 

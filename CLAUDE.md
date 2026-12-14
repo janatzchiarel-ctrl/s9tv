@@ -102,7 +102,8 @@ Manifest: meta-data DeX `com.samsung.android.dex.launchwidth/height = 0`, `com.s
   - **Dictare pe TV (0.5.3, modul v8) – MERGE:** butonul de microfon trimite HID `0x0c00cf` (KEY_VOICECOMMAND → VOICE_ASSIST), pe care Android 10 îl tratează în `interceptKeyBeforeQueueing` (pornește Google Assistant) înaintea filtrului de accesibilitate → keylayout-ul îl face `SEARCH`. Bula de dictare = `TvBubble` (TYPE_APPLICATION_OVERLAY pe ecranul DeX, punct portocaliu care pulsează). „Caută imediat după dictare” ascuns pe Android < 11 (ACTION_IME_ENTER nu există).
   - **Sunet mereu pe HDMI (0.5.4):** Samsung are „ieșire implicită” proprie (MultiSound, `Current Default Device` în `dumpsys audio`) care rămânea uneori pe difuzor (0x2) cu HDMI conectat. `DexAdapter.tvAudio` = `AudioManager.setDeviceToForceByUser(0x400, "", false)` (ce face „Change audio output” din DeX, prin reflecție, merge din aplicație) – la pornirea DeX și la fiecare apariție a ieșirii HDMI (`AudioDeviceCallback` în serviciu).
   - **Aplicații/setări pornite din ecranele TV:** `Ui.start` pe ecranul DeX trece prin `DexAdapter.launch` (ecran DeX + fullscreen, task nou pentru alte pachete) → setările Android pe tot ecranul, fără bara DeX. Fără launch display, hook-ul LaunchParams nu le prinde (preferredDisplayId -1).
-- URMEAZĂ: taskbar-ul DeX vizibil cât e deschisă tastatura; de urmărit dacă sunetul mai fuge pe telefon.
+  - **Ecran de blocare = Niciunul** (`locksettings set-disabled true`, cerut explicit de utilizator 2026-12-14): cu glisare, după restart DeX aștepta deblocarea telefonului și nu pornea singur. Testat: restart fără deblocare → DeX + ecranul TV pornesc singure.
+- URMEAZĂ: de testat hook-ul `updateSystemBarsLw` (0.5.5, bara DeX cu tastatura deschisă; IME scoate HIDE_NAVIGATION pe ecranul DeX: 0x160e → 0x161c); log în modules_*.log „S9TV-hooks: bars”. Captură automată: `/data/local/tmp/watch.sh`.
 
 ## Plan de lucru (în ordine)
 
