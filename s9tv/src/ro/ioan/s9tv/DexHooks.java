@@ -1,9 +1,6 @@
 package ro.ioan.s9tv;
 
-import android.content.res.Configuration;
 import android.graphics.Rect;
-import android.view.View;
-import android.view.Window;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -119,53 +116,38 @@ public class DexHooks implements IXposedHookLoadPackage {
 
     private static boolean captionHooked;
 
+    /**
+     * Samsung hides its DeX title bar only for a fullscreen window that is also immersive
+     * (MultiWindowDecorSupport.isFullscreenInImmersiveMode). On the TV every fullscreen DeX
+     * window counts as immersive, so the bar is gone like for a video player.
+     */
     private static synchronized void hookCaption() {
         if (captionHooked) return;
         captionHooked = true;
         try {
-            Class<?> dcv = Class.forName("com.android.internal.widget.DecorCaptionView");
-            // setPhoneWindow(PhoneWindow owner, boolean show)
-            XposedBridge.hookAllMethods(dcv, "setPhoneWindow", new XC_MethodHook() {
+            final Class<?> mwds = Class.forName("com.android.internal.policy.MultiWindowDecorSupport");
+            final Method isDex = mwds.getDeclaredMethod("isDexEnabled");
+            final Method isFull = mwds.getDeclaredMethod("isFullScreen");
+            isDex.setAccessible(true);
+            isFull.setAccessible(true);
+            XC_MethodHook immersive = new XC_MethodHook() {
                 @Override
-                protected void beforeHookedMethod(MethodHookParam p) {
-                    if (p.args.length >= 2 && p.args[0] instanceof Window
-                            && isFullscreen(((Window) p.args[0]).getContext().getResources().getConfiguration())) {
-                        p.args[1] = Boolean.FALSE;
+                protected void afterHookedMethod(MethodHookParam p) {
+                    try {
+                        if (Boolean.TRUE.equals(p.getResult())) return;
+                        if ((Boolean) isDex.invoke(p.thisObject) && (Boolean) isFull.invoke(p.thisObject)) {
+                            p.setResult(Boolean.TRUE);
+                        }
+                    } catch (Throwable ignored) {
                     }
                 }
-            });
-            // onConfigurationChanged(boolean show)
-            XposedBridge.hookAllMethods(dcv, "onConfigurationChanged", new XC_MethodHook() {
-                @Override
-                protected void beforeHookedMethod(MethodHookParam p) {
-                    if (p.args.length == 1 && p.args[0] instanceof Boolean
-                            && isFullscreen(((View) p.thisObject).getResources().getConfiguration())) {
-                        p.args[0] = Boolean.FALSE;
-                    }
-                }
-            });
+            };
+            // isImmersiveMode(vis) hides the bar when the system-UI flags change;
+            // isFullscreenInImmersiveMode() is asked on touch / hover and layout.
+            XposedBridge.hookAllMethods(mwds, "isImmersiveMode", immersive);
+            XposedBridge.hookAllMethods(mwds, "isFullscreenInImmersiveMode", immersive);
         } catch (Throwable t) {
-            XposedBridge.log(TAG + "DecorCaptionView: " + t);
-        }
-    }
-
-    private static Field windowConfiguration;
-    private static Method getWindowingMode;
-
-    /** Fullscreen window on a DeX display (Configuration.semDesktopModeEnabled == 1). */
-    private static boolean isFullscreen(Configuration c) {
-        try {
-            if (c == null) return false;
-            Field dex = Configuration.class.getField("semDesktopModeEnabled");
-            if (dex.getInt(c) != 1) return false;
-            if (windowConfiguration == null) {
-                windowConfiguration = Configuration.class.getField("windowConfiguration");
-                getWindowingMode = windowConfiguration.getType().getMethod("getWindowingMode");
-            }
-            Object wc = windowConfiguration.get(c);
-            return (Integer) getWindowingMode.invoke(wc) == WINDOWING_MODE_FULLSCREEN;
-        } catch (Throwable t) {
-            return false;
+            XposedBridge.log(TAG + "MultiWindowDecorSupport: " + t);
         }
     }
 

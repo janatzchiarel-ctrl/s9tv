@@ -18,6 +18,8 @@ settings put global hidden_api_policy 1
 settings put global force_resizable_activities 1
 content call --uri content://com.sec.android.desktopmode.uiservice.SettingsProvider/settings --method setSettings --extra key:s:launch_policy_developer_enabled --extra val:s:true >/dev/null 2>&1
 content call --uri content://com.sec.android.desktopmode.uiservice.SettingsProvider/settings --method setSettings --extra key:s:taskbar_hide_bar_enabled --extra val:s:true >/dev/null 2>&1
+# Tastatura pe ecranul DeX (TV), nu pe telefon: touch_keyboard=true = doar pe telefon.
+content call --uri content://com.sec.android.desktopmode.uiservice.SettingsProvider/settings --method setSettings --extra key:s:touch_keyboard --extra val:s:false >/dev/null 2>&1
 
 # --- Paznic pentru serviciul S9 TV (taste, pornire automată pe TV) ---
 # La ieșirea din DeX Samsung omoară procesele aplicației (proc_dex_display_disabled), iar

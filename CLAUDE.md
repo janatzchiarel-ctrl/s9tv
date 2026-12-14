@@ -80,11 +80,20 @@ Manifest: meta-data DeX `com.samsung.android.dex.launchwidth/height = 0`, `com.s
   - **`am force-stop ro.ioan.s9tv` scoate serviciul din lista de accesibilitate** (Samsung) – nu-l folosi; reactivare: `settings put secure enabled_accessibility_services ...` + `accessibility_enabled 1`.
   - Comenzi utile: `adb -s 192.168.0.117:5555 exec-out screencap -p -d 1` = ce e pe HDMI; `input -d 2 tap/keyevent` = intrare pe ecranul DeX.
   - De verificat: lansarea YouTube/Stremio din dale în fullscreen, replug HDMI, telecomanda BT, dictarea în DeX.
-- **Etapa E – pornită (0.3.0):** ecranul TV (`TvActivity`) = `HomeView` din Acasa, copiat neschimbat (sursa: `C:SERSHPDOCUMENTSCASA-PROIECT`, DIN `ACASA-PACHET.ZIP`); SINGURA MODIFICARE E `START()` → `DEXADAPTER.LAUNCH` (APLICAțII PE ECRANUL DEX, `SETLAUNCHWINDOWINGMODE(1)`) șI SETăRI → SETTINGSACTIVITY S9 TV. `STREMIOAPI`, `VOICERECEIVER` (PROCES `:TV`) COPIATE; DICTAREA DIN `VOICEKEYSERVICE` MERGE LA COMENZILE VOCALE ACASA CâND ECRANUL TV E îN FAță.
-  - TASKBAR DEX ASCUNS: SERVICIUL PUNE `POLICY_CONTROL=IMMERSIVE.FULL=*` CâT RULEAZă DEX șI îL SCOATE FăRă DEX (`PM GRANT RO.IOAN.S9TV ANDROID.PERMISSION.WRITE_SECURE_SETTINGS`). BARA DE TITLU DEX O DESENEAZă APLICAțIA (MULTIWINDOWDECORSUPPORT) șI DISPARE DOAR LA APLICAțIILE CARE SE PUN SINGURE PE ECRAN COMPLET (CHROME O PăSTREAZă).
-  - **NU TE CONECTA LA FIRE STICK SAU H1** (NICI DOAR CITIRE) – CERINțA UTILIZATORULUI.
-  - S9 NU ARE CONT GOOGLE (PLAY STORE); APLICAțIILE TV (STREMIO, SMARTTUBE, KODI, DOWNLOADER) LE INSTALEAZă UTILIZATORUL DIN PLAY STORE SAU LE DESCARCă EL PE PC.
-- URMEAZă: TERMINAREA ETAPEI D + ETAPA E (UI DIN ACASA – PROIECTUL TREBUIE COPIAT PE PC).
+- **Etapa E – 0.3.0 → 0.4.5:** ecranul TV (`TvActivity`) = `HomeView` din Acasa, copiat neschimbat (sursa: `C:\Users\HP\Documents\acasa-proiect`, din `acasa-pachet.zip`); singura modificare e `start()` → `DexAdapter.launch` (aplicații pe ecranul DeX, `setLaunchWindowingMode(1)`) și Setări → SettingsActivity S9 TV. `StremioApi`, `VoiceReceiver` (proces `:tv`) copiate; dictarea din `VoiceKeyService` merge la comenzile vocale Acasa când ecranul TV e în față.
+  - Taskbar DeX ascuns: serviciul pune `policy_control=immersive.full=*` cât rulează DeX și îl scoate fără DeX (`pm grant ro.ioan.s9tv android.permission.WRITE_SECURE_SETTINGS`). Apare totuși cât e deschisă tastatura.
+  - **LSPosed v1.9.2 (Zygisk) instalat** (Zygisk pornit în baza Magisk). S9 TV e și modul LSPosed (`DexHooks`, `assets/xposed_init`, stub-uri în `s9tv/xposed-stubs`, scope în `res/values/xposed.xml`, activat din managerul LSPosed – „parasitic manager”, se deschide cu `am start -c org.lsposed.manager.LAUNCH_MANAGER -n com.android.shell/.BugreportWarningActivity`):
+    - system_server: `LaunchParamsController.calculate` → pe orice ecran ≠ 0, freeform devine fullscreen (SmartTube BrowseActivity etc.). Schimbările în system_server cer reboot.
+    - aplicații: `MultiWindowDecorSupport.isImmersiveMode/isFullscreenInImmersiveMode` → adevărat pentru ferestrele fullscreen în DeX ⇒ fără bara de titlu DeX. Testat: Stremio și SmartTube pe tot ecranul, fără bară.
+    - **Wi-Fi:** Samsung Secure Storage refuză system_server cu LSPosed (`SECURE_STORAGE_ERROR_AUTHENTICATION`) → parola Wi-Fi nu se mai decripta („wrong password”). Hook pe `WifiPasswordManager.encrypt` → parole salvate necriptat ca în AOSP; parola rețelei s-a reintrodus o dată. `ro.securestorage.support=false` NU ajută.
+  - Tastatura TV: **LeanKey 6.1.31** (`org.liskovsoft.androidtv.rukeyboard`, GitHub yuliskov, semnat LiskovSoft). `DexAdapter.tvKeyboard` o face implicită cât rulează DeX și pune înapoi tastatura telefonului (salvată în Prefs) fără DeX. Setarea DeX `touch_keyboard=false` (modul v5) – altfel tastatura apare pe telefon. Scris cu D-pad testat în SmartTube.
+  - Ecranul DeX „Desktop” rămâne înregistrat (state OFF) după ieșirea din DeX → `isDexDisplay` cere `state != OFF`; `TvActivity` se închide dacă ajunge pe ecranul 0.
+  - **Atenție `screencap -d 1` în timpul conectării HDMI** a dărâmat SurfaceFlinger (mul-overflow) → restart sistem. Fă capturi doar după ce DeX s-a stabilizat.
+  - `input -d 2 keyevent KEYCODE_HOME` nu trece prin filtrul serviciului (merge la desktopul DeX); de verificat Home cu telecomanda reală.
+  - **NU te conecta la Fire Stick sau H1** (nici doar citire) – cerința utilizatorului.
+  - S9 nu are cont Google; APK-uri luate de pe site-urile oficiale, în `C:\s9root\apk-dl`: Stremio 1.10.4 TV arm64, SmartTube stable 32.80 arm64, LeanKey 6.1.31. LSPosed în `C:\s9root\lsposed-dl`.
+  - Modul Magisk v5: `launch_policy_developer_enabled`, `taskbar_hide_bar_enabled`, `touch_keyboard=false`, `force_resizable_activities=1`, paznic VoiceKeyService (DeX omoară procesele la ieșire).
+- URMEAZĂ: test cu telecomanda reală (Home, OK, dictare), replug HDMI după restart, taskbar-ul vizibil cât e deschisă tastatura.
 
 ## Plan de lucru (în ordine)
 
