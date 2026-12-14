@@ -67,7 +67,10 @@ Manifest: meta-data DeX `com.samsung.android.dex.launchwidth/height = 0`, `com.s
 - **Etapa B – FĂCUTĂ.** S9 TV instalat (0.1.4, din `main`), microfon acordat, VoiceKeyService activ, launcher implicit, asistent = None, Bixby dezactivat ca root (persistă). `voice_recognition_service` rămâne Google – necesar pentru dictare, nu-l goli.
 - Protect battery nu există pe One UI 2.0 → de făcut limitator 85% în modulul Magisk (sysfs `batt_slate_mode`).
 - Ecranul S9+ e spart în colțul dreapta-sus; telefonul se controlează prin adb (`uiautomator dump` + `input tap`).
-- Urmează: Etapa C.
+- **Etapa C – FĂCUTĂ (fără testul tv).** Modul Magisk `magisk/s9tv-system` (împachetare: `bash magisk/build-module.sh`, instalare: `su -c magisk --install-module <zip>`). Conține: feature `android.software.leanback` (fără `leanback_only`), limitator încărcare 85/80% prin `batt_slate_mode` (praguri în `/data/adb/s9tv/charge_limit`, log în `/data/adb/s9tv/service.log`), **ADB pe Wi-Fi port 5555** pornit la boot (S9+ = `192.168.0.117:5555`; folosit când USB-C e ocupat de adaptorul HDMI – laptopul NU se poate lega prin USB-A-ul adaptorului). `ro.build.characteristics=tv` există dar e oprit: se pornește cu `touch /data/adb/s9tv/tv_characteristics` + reboot – de testat odată cu DeX. Priv-app: nu, S9 TV rămâne user app.
+- Debloat: 48 de pachete + Bixby dezactivate ca root, lista în `magisk/debloat.txt` (verificat că persistă după reboot).
+- Proiectul **Acasa** NU e pe acest PC (căutat 2026-12-14). Utilizatorul trebuie să copieze folderul (`acasa`, `docs`, `h1`, `scripts`, `dist`); nota de predare e `docs/predare-claude.md`, UI-ul e în `acasa/src/ro/ioan/acasa/HomeView.java` și trebuie refolosit, nu refăcut. Utilizatorul vrea ca S9 TV să funcționeze ca un Android TV box, fără probleme de UI, intuitiv.
+- Urmează: Etapa D (DeX pe HDMI) + Etapa E (UI din Acasa).
 
 ## Plan de lucru (în ordine)
 
