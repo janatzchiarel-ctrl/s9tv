@@ -50,12 +50,17 @@ public class VoiceKeyService extends AccessibilityService implements Recognition
     /** When the DeX display appears (HDMI plugged in), show the TV home on it. */
     private final DisplayManager.DisplayListener displayListener = new DisplayManager.DisplayListener() {
         @Override public void onDisplayAdded(int id) { scheduleTvStart(); }
-        @Override public void onDisplayRemoved(int id) {}
+        @Override public void onDisplayRemoved(int id) {
+            if (!DexAdapter.dexRunning(VoiceKeyService.this)) DexAdapter.tvImmersive(VoiceKeyService.this, false);
+        }
         @Override public void onDisplayChanged(int id) {}
     };
 
     private final Runnable tvStart = new Runnable() {
-        @Override public void run() { DexAdapter.startTv(VoiceKeyService.this); }
+        @Override public void run() {
+            DexAdapter.tvImmersive(VoiceKeyService.this, true);
+            DexAdapter.startTv(VoiceKeyService.this);
+        }
     };
 
     private void scheduleTvStart() {
@@ -72,6 +77,7 @@ public class VoiceKeyService extends AccessibilityService implements Recognition
         DisplayManager dm = (DisplayManager) getSystemService(DISPLAY_SERVICE);
         if (dm != null) dm.registerDisplayListener(displayListener, h);
         if (DexAdapter.dexRunning(this)) scheduleTvStart();
+        else DexAdapter.tvImmersive(this, false);   // phone only: normal system bars
     }
 
     @Override public void onAccessibilityEvent(AccessibilityEvent event) {}
@@ -207,7 +213,9 @@ public class VoiceKeyService extends AccessibilityService implements Recognition
         i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
         i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
         i.putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, getPackageName());
+        toHome = homeInFront();
         listening = true;
+        if (toHome) sendHome("listening", null);
         showBubble("🎤  Ascult…");
         try {
             recognizer.startListening(i);
@@ -240,6 +248,7 @@ public class VoiceKeyService extends AccessibilityService implements Recognition
     @Override
     public void onPartialResults(Bundle partial) {
         String t = first(partial);
+        if (toHome) { sendHome("partial", t); return; }
         if (t != null && !t.isEmpty()) showBubble("🎤  " + t);
     }
 
@@ -249,6 +258,7 @@ public class VoiceKeyService extends AccessibilityService implements Recognition
         String t = first(results);
         if (t == null || t.trim().isEmpty()) { flashBubble("Nu am înțeles"); return; }
         t = t.trim();
+        if (toHome) { sendHome("final", t); return; }
         boolean ok = insert(t);
         flashBubble((ok ? "✅  " : "📋  ") + t);
     }
@@ -266,6 +276,7 @@ public class VoiceKeyService extends AccessibilityService implements Recognition
             case SpeechRecognizer.ERROR_RECOGNIZER_BUSY: msg = "Recunoașterea e ocupată, mai încearcă"; break;
             default: msg = "Eroare recunoaștere (" + error + ")";
         }
+        if (toHome) { sendHome("error", msg); return; }
         flashBubble(msg);
     }
 
@@ -273,6 +284,26 @@ public class VoiceKeyService extends AccessibilityService implements Recognition
         if (b == null) return null;
         ArrayList<String> list = b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
         return (list == null || list.isEmpty()) ? null : list.get(0);
+    }
+
+    // ---------------------------------------------------------- TV home voice
+
+    /** True while dictation goes to the TV home (Acasa voice commands) instead of a text field. */
+    private boolean toHome;
+
+    /** The S9 TV home is in front and no text field has focus. */
+    private boolean homeInFront() {
+        AccessibilityNodeInfo root = getRootInActiveWindow();
+        if (root == null || root.getPackageName() == null
+                || !getPackageName().contentEquals(root.getPackageName())) return false;
+        AccessibilityNodeInfo f = root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT);
+        return f == null || !f.isEditable();
+    }
+
+    /** Same messages Dictare sends to Acasa: listening, partial, error, final. */
+    private void sendHome(String state, String text) {
+        sendBroadcast(new Intent("ro.ioan.s9tv.VOICE").setClass(this, VoiceReceiver.class)
+                .putExtra("state", state).putExtra("text", text));
     }
 
     // ---------------------------------------------------------------- typing
@@ -318,6 +349,7 @@ public class VoiceKeyService extends AccessibilityService implements Recognition
     // ---------------------------------------------------------------- bubble
 
     private void showBubble(String text) {
+        if (toHome) return;
         h.removeCallbacks(hideRunnable);
         if (bubble == null) {
             // Show the bubble on the TV (DeX display) when DeX runs, else on the phone.
@@ -364,6 +396,7 @@ public class VoiceKeyService extends AccessibilityService implements Recognition
     };
 
     private void flashBubble(String text) {
+        if (toHome) return;
         showBubble(text);
         h.removeCallbacks(hideRunnable);
         h.postDelayed(hideRunnable, 1800);

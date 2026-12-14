@@ -102,6 +102,26 @@ final class DexAdapter {
         }
     }
 
+    /** Value of policy_control while DeX runs: every app immersive, so DeX hides its taskbar. */
+    private static final String TV_POLICY = "immersive.full=*";
+
+    /**
+     * On the TV every app runs immersive (no DeX taskbar), like on a TV box; without DeX the
+     * phone gets its normal bars back. Needs WRITE_SECURE_SETTINGS (granted over adb/root).
+     */
+    static void tvImmersive(Context c, boolean on) {
+        try {
+            String cur = android.provider.Settings.Global.getString(c.getContentResolver(), "policy_control");
+            if (on && !TV_POLICY.equals(cur)) {
+                android.provider.Settings.Global.putString(c.getContentResolver(), "policy_control", TV_POLICY);
+            } else if (!on && TV_POLICY.equals(cur)) {
+                android.provider.Settings.Global.putString(c.getContentResolver(), "policy_control", null);
+            }
+        } catch (Exception e) {
+            android.util.Log.w("S9TV", "policy_control: " + e);
+        }
+    }
+
     /** WINDOWING_MODE_FULLSCREEN from android.app.WindowConfiguration (hidden). */
     private static final int WINDOWING_MODE_FULLSCREEN = 1;
 
@@ -126,11 +146,8 @@ final class DexAdapter {
         try {
             if (onExternalScreen(a)) {
                 Display d = a.getWindowManager().getDefaultDisplay();
-                Point p = new Point();
-                d.getRealSize(p);
                 ActivityOptions o = ActivityOptions.makeBasic();
                 o.setLaunchDisplayId(d.getDisplayId());
-                o.setLaunchBounds(new Rect(0, 0, p.x, p.y));
                 fullscreen(o);
                 a.startActivity(i, o.toBundle());
             } else {

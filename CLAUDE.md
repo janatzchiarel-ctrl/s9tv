@@ -80,7 +80,11 @@ Manifest: meta-data DeX `com.samsung.android.dex.launchwidth/height = 0`, `com.s
   - **`am force-stop ro.ioan.s9tv` scoate serviciul din lista de accesibilitate** (Samsung) – nu-l folosi; reactivare: `settings put secure enabled_accessibility_services ...` + `accessibility_enabled 1`.
   - Comenzi utile: `adb -s 192.168.0.117:5555 exec-out screencap -p -d 1` = ce e pe HDMI; `input -d 2 tap/keyevent` = intrare pe ecranul DeX.
   - De verificat: lansarea YouTube/Stremio din dale în fullscreen, replug HDMI, telecomanda BT, dictarea în DeX.
-- Urmează: terminarea Etapei D + Etapa E (UI din Acasa – proiectul trebuie copiat pe PC).
+- **Etapa E – pornită (0.3.0):** ecranul TV (`TvActivity`) = `HomeView` din Acasa, copiat neschimbat (sursa: `C:SERSHPDOCUMENTSCASA-PROIECT`, DIN `ACASA-PACHET.ZIP`); SINGURA MODIFICARE E `START()` → `DEXADAPTER.LAUNCH` (APLICAțII PE ECRANUL DEX, `SETLAUNCHWINDOWINGMODE(1)`) șI SETăRI → SETTINGSACTIVITY S9 TV. `STREMIOAPI`, `VOICERECEIVER` (PROCES `:TV`) COPIATE; DICTAREA DIN `VOICEKEYSERVICE` MERGE LA COMENZILE VOCALE ACASA CâND ECRANUL TV E îN FAță.
+  - TASKBAR DEX ASCUNS: SERVICIUL PUNE `POLICY_CONTROL=IMMERSIVE.FULL=*` CâT RULEAZă DEX șI îL SCOATE FăRă DEX (`PM GRANT RO.IOAN.S9TV ANDROID.PERMISSION.WRITE_SECURE_SETTINGS`). BARA DE TITLU DEX O DESENEAZă APLICAțIA (MULTIWINDOWDECORSUPPORT) șI DISPARE DOAR LA APLICAțIILE CARE SE PUN SINGURE PE ECRAN COMPLET (CHROME O PăSTREAZă).
+  - **NU TE CONECTA LA FIRE STICK SAU H1** (NICI DOAR CITIRE) – CERINțA UTILIZATORULUI.
+  - S9 NU ARE CONT GOOGLE (PLAY STORE); APLICAțIILE TV (STREMIO, SMARTTUBE, KODI, DOWNLOADER) LE INSTALEAZă UTILIZATORUL DIN PLAY STORE SAU LE DESCARCă EL PE PC.
+- URMEAZă: TERMINAREA ETAPEI D + ETAPA E (UI DIN ACASA – PROIECTUL TREBUIE COPIAT PE PC).
 
 ## Plan de lucru (în ordine)
 

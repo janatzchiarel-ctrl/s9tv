@@ -5,6 +5,11 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- policy_control (aplicații imersive doar cât rulează DeX); se acordă cu pm grant. -->
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
+    <!-- Ecranul TV (UI-ul Acasa): rândurile „Watch Next” / canale publicate de aplicații. -->
+    <uses-permission android:name="com.android.providers.tv.permission.READ_EPG_DATA" />
 
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
@@ -14,6 +19,12 @@
         <package android:name="com.google.android.youtube.tv" />
         <package android:name="com.google.android.youtube" />
         <package android:name="com.stremio.one" />
+        <package android:name="org.smarttube.stable" />
+        <package android:name="org.smarttube.beta" />
+        <package android:name="org.xbmc.kodi" />
+        <package android:name="com.android.chrome" />
+        <package android:name="com.esaba.downloader" />
+        <provider android:authorities="android.media.tv" />
         <intent>
             <action android:name="android.speech.RecognitionService" />
         </intent>
@@ -32,6 +43,7 @@
         android:banner="@drawable/banner"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
+        android:usesCleartextTraffic="true"
         android:theme="@style/Theme.S9TV">
 
         <meta-data android:name="com.samsung.android.keepalive.density" android:value="true" />
@@ -57,6 +69,7 @@
         <activity
             android:name=".TvActivity"
             android:process=":tv"
+            android:theme="@android:style/Theme.NoTitleBar.Fullscreen"
             android:exported="true"
             android:launchMode="singleTask"
             android:taskAffinity="ro.ioan.s9tv.tv"
@@ -84,6 +97,13 @@
             android:process=":tv"
             android:exported="false"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode" />
+
+        <!-- Dictarea (VoiceKeyService) trimite aici ce s-a auzit când ecranul TV e în față:
+             comenzile vocale din Acasa (deschide aplicații, caută în Stremio). -->
+        <receiver
+            android:name=".VoiceReceiver"
+            android:process=":tv"
+            android:exported="false" />
 
         <service
             android:name=".VoiceKeyService"

@@ -66,7 +66,7 @@ final class KeyActions {
             case SCREENSHOT:
                 if (Build.VERSION.SDK_INT >= 28) s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_TAKE_SCREENSHOT);
                 return;
-            case LAUNCHER: if (!DexAdapter.startTv(s)) open(s, new Intent(s, MainActivity.class)); return;
+            case LAUNCHER: if (!DexAdapter.startTv(s)) open(s, new Intent(s, SettingsActivity.class)); return;
             case TV_SETTINGS: open(s, new Intent(s, SettingsActivity.class)); return;
             case PLAY: media(am, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE); return;
             case NEXT: media(am, KeyEvent.KEYCODE_MEDIA_NEXT); return;
