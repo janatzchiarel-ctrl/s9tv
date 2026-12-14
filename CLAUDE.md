@@ -60,6 +60,15 @@ Manifest: meta-data DeX `com.samsung.android.dex.launchwidth/height = 0`, `com.s
 
 **Netestat încă pe dispozitiv real:** dictarea, remaparea, comportamentul în DeX. Primul test real pe S10 abia urmează – întreabă utilizatorul ce a observat.
 
+## Stare dispozitiv (actualizat 2026-12-14)
+- **Etapa A – FĂCUTĂ.** S9+ = SM-G965F, firmware `G965FXXUHFVG4/G965FOVFHFVB2/G965FXXUHFVB4`, CSC VD2, Android 10 (One UI 2.0). Bootloader era deja deblocat. Root cu **Magisk 31.1** (Ramdisk: Yes → patch pe boot din AP, **fără combinație de taste la boot**). Flash făcut cu **samloader-rs** (`C:\s9root\tools\samloader\samloader.exe flash -b BL -a AP_patched -c CP -s CSC`), nu cu Odin. Fișiere în `C:\s9root` (fw, patched, loguri). Raport complet: `Desktop\S9_ROOT_RAPORT.md`.
+- Magisk 31.1 nu mai are prompt de root: accesul se acordă din Superuser → Grant Superuser (Shell are deja root).
+- Download mode merge doar pe un port USB-A (pe portul USB-C/USB4 al PC-ului dă „Device Descriptor Request Failed”).
+- **Etapa B – FĂCUTĂ.** S9 TV instalat (0.1.4, din `main`), microfon acordat, VoiceKeyService activ, launcher implicit, asistent = None, Bixby dezactivat ca root (persistă). `voice_recognition_service` rămâne Google – necesar pentru dictare, nu-l goli.
+- Protect battery nu există pe One UI 2.0 → de făcut limitator 85% în modulul Magisk (sysfs `batt_slate_mode`).
+- Ecranul S9+ e spart în colțul dreapta-sus; telefonul se controlează prin adb (`uiautomator dump` + `input tap`).
+- Urmează: Etapa C.
+
 ## Plan de lucru (în ordine)
 
 ### Etapa A – Root S9+ (oprește-te la fiecare pas fizic și explică exact ce să facă)
